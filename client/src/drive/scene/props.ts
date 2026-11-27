@@ -5,7 +5,7 @@
  * 视图每帧都是新对象，物件按「种类:里程:位置」这种稳定键复用，事件驶出视野才销毁。
  */
 import * as THREE from 'three';
-import { ROAD_HALF_M, type DriveEvent, type DriveView } from '@shared/driveProtocol';
+import { DRIVE_STATION_LEN, ROAD_HALF_M, type DriveEvent, type DriveView } from '@shared/driveProtocol';
 import { placeAt, type RoadSample } from '../roadPath';
 import { crawlGeometry } from './figures';
 import { glowTexture, labelTexture, stripeTexture } from './textures';
@@ -212,7 +212,11 @@ export class Props {
   /* ---------------- 加油站 ---------------- */
 
   private makeStation(ev: DriveEvent): Prop {
+    // g 自身留在世界原点不动，棚子和路缘灯各自按道路坐标摆放：这一段路可能正在弯，
+    // 30m 长的加油路段不是一条直线，整组一起摆会让路缘灯飘出路面
     const g = new THREE.Group();
+    const canopy = new THREE.Group();
+    g.add(canopy);
     const geos: THREE.BufferGeometry[] = [];
     const box = (w: number, h: number, d: number, color: number, x: number, y: number, z: number): THREE.Mesh => {
       const geo = new THREE.BoxGeometry(w, h, d);
@@ -220,7 +224,7 @@ export class Props {
       geos.push(geo);
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
-      g.add(m);
+      canopy.add(m);
       return m;
     };
     box(10, 0.12, 8, 0x1c1d22, 0, 0.06, 0); // 地坪
@@ -230,43 +234,74 @@ export class Props {
     box(0.75, 1.5, 0.5, 0x9b2f2f, 1.5, 0.75, 0);
     // 棚顶下的灯管（自发光条，不占真实光源）
     const tubeGeo = new THREE.BoxGeometry(6.5, 0.05, 0.3);
-    const tubeMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
+    // 加油站的灯不随雾淡出：夜路上它是远处唯一的光，现实里也正是指路的东西。
+    //（把夜调黑后灯箱曾跟着雾一起变暗，离远了看不见，一脚油门就冲过了加油路段）
+    const tubeMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0, fog: false });
     geos.push(tubeGeo);
     for (const sz of [-1.5, 1.5]) {
       const tube = new THREE.Mesh(tubeGeo, tubeMat);
       tube.position.set(0, 4.27, sz);
-      g.add(tube);
+      canopy.add(tube);
     }
     // 灯箱：朝向驶来的车
     const tex = labelTexture('加油', '#14212e', '#ffd98a', 256, 96, '700 60px system-ui');
     const signGeo = new THREE.PlaneGeometry(4.4, 1.35);
-    const signMat = new THREE.MeshBasicMaterial({ map: tex });
+    const signMat = new THREE.MeshBasicMaterial({ map: tex, fog: false });
     geos.push(signGeo);
     const sign = new THREE.Mesh(signGeo, signMat);
     sign.position.set(0, 5.45, 0.01);
-    g.add(sign);
+    canopy.add(sign);
+    // 灯箱外的一团柔光：远处先看见一团暖光，近了才看清「加油」两个字
+    const haloMat = new THREE.SpriteMaterial({
+      map: this.glow,
+      color: 0xffd9a0,
+      transparent: true,
+      opacity: 0.5,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(0, 5.2, 0.2);
+    halo.scale.set(17, 9, 1);
+    canopy.add(halo);
     const light = new THREE.PointLight(0xffd9a0, 70, 44, 1.7);
     light.position.set(0, 4.0, 0);
-    g.add(light);
+    canopy.add(light);
+    // 路缘的琥珀色地灯：标出「停在这 30m 里才加得到油」的那一段（服务端按里程判定，不看车道）
+    const studGeo = new THREE.BoxGeometry(0.24, 0.08, 0.24);
+    geos.push(studGeo);
+    const studMat = new THREE.MeshBasicMaterial({ color: 0xffc24a });
+    const studs: THREE.Mesh[] = [];
+    for (let i = 0; i <= 6; i++) {
+      const stud = new THREE.Mesh(studGeo, studMat);
+      g.add(stud);
+      studs.push(stud);
+    }
     const side = ev.side === 'L' ? -1 : 1;
-    const at = ev.at + 15;
+    const at = ev.at + DRIVE_STATION_LEN / 2;
     const lat = side * (ROAD_HALF_M + 1.0 + 5);
     return {
       object: g,
       at,
-      place: (path) => putAt(g, path, at, lat),
+      place: (path) => {
+        putAt(canopy, path, at, lat);
+        const edge = side * (ROAD_HALF_M - 0.4);
+        studs.forEach((stud, i) => putAt(stud, path, ev.at + (i * DRIVE_STATION_LEN) / (studs.length - 1), edge));
+      },
       tick: (now, distance) => {
         // 灯箱偶尔闪一下灭；离得远就不开那盏真实的灯（省光照开销）
-        sign.visible = Math.sin(now / 90 + ev.at) > -0.93;
+        const lit = Math.sin(now / 90 + ev.at) > -0.93;
+        sign.visible = lit;
+        halo.visible = lit;
         light.visible = distance < 170;
       },
       dispose: () => {
         for (const geo of geos) geo.dispose();
-        for (const m of g.children) {
-          const mat = (m as THREE.Mesh).material as THREE.Material | undefined;
+        g.traverse((o) => {
+          const mat = (o as THREE.Mesh).material as THREE.Material | undefined;
           if (mat) mat.dispose();
-        }
-        tubeMat.dispose();
+        });
         tex.dispose();
       },
     };

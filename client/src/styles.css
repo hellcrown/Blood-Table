@@ -5356,6 +5356,12 @@ body {
   color: #f0b44a;
   border-color: rgba(224, 160, 49, 0.55);
 }
+/* 好消息（正在加油）：绿=收益，与全站配色语义一致 */
+.drv-warn.ok {
+  background: rgba(63, 158, 110, 0.2);
+  color: #7fd6a4;
+  border-color: rgba(63, 158, 110, 0.55);
+}
 .drv-warn.blink {
   animation: drv-blink 0.5s step-end infinite;
 }

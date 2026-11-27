@@ -19,8 +19,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
 import {
   DRIVE_CALLS,
+  DRIVE_FUEL_MAX,
   DRIVE_PING_TTL_MS,
   DRIVE_RESULT_TEXT,
+  DRIVE_STATION_LEN,
+  DRIVE_STATION_MAX_SPEED,
   LANE_W_M,
   ROAD_HALF_M,
   type DriveIntent,
@@ -43,6 +46,9 @@ import { useEscClose } from '../components/useOverlayClose';
 type HeldAction = 'gas' | 'brake' | 'steerL' | 'steerR';
 type NavAction = 'L' | 'R' | 'lamp' | 'ping';
 type Mode = 'driver' | 'navigator' | 'solo';
+
+/** 加油站提示在路段前后各多亮的距离（米）：刚到边上/刚滑过头就说话 */
+const STATION_HINT_EDGE_M = 6;
 
 /** 驾驶键（按住） */
 const HELD_KEYS: Record<string, HeldAction> = {
@@ -576,6 +582,29 @@ export function DriveTable({ view }: { view: DriveView }) {
   // 警报直接按视图数据算：视图每 100ms 到一帧就会重渲染，不依赖渲染循环里的平滑状态
   const hunting = view.monsters.reduce((sum, m) => sum + (m.mode === 'hunt' ? 1 : 0), 0);
   const latched = view.monsters.reduce((sum, m) => sum + (m.mode === 'latched' ? 1 : 0), 0);
+  // 加油站：服务端按「车头在这 30m 路段里 + 车速低于 5km/h」加油（不看车道、不用按键）。
+  // 这里按同一口径把「怎么加」说清楚——进站没有提示的话，没人知道要停稳、停在哪一段
+  const station = view.events.find(
+    (e) => e.kind === 'station' && view.pos >= e.at - STATION_HINT_EDGE_M && view.pos <= e.at + DRIVE_STATION_LEN + STATION_HINT_EDGE_M,
+  );
+  const stopped = view.speed < DRIVE_STATION_MAX_SPEED;
+  const tankFull = view.fuel >= DRIVE_FUEL_MAX;
+  let stationHint: { text: string; tone: string } | null = null;
+  if (driving && station) {
+    const before = view.pos < station.at;
+    const after = view.pos > station.at + DRIVE_STATION_LEN;
+    if (tankFull) {
+      if (stopped && !before && !after) stationHint = { text: '⛽ 油是满的，不用加 —— 快走！', tone: 'blink' };
+    } else if (before) {
+      stationHint = { text: '⛽ 加油站：开到路边那排小黄灯之间，停稳才加油', tone: 'amber' };
+    } else if (after) {
+      stationHint = { text: '⛽ 滑过加油位置了（车不能倒）—— 油还够就往前开', tone: 'amber' };
+    } else if (stopped) {
+      stationHint = { text: `⛽ 正在加油 ${Math.round(view.fuel)}%`, tone: 'ok' };
+    } else {
+      stationHint = { text: '⛽ 加油站：停稳才加油 —— 松油门，踩刹车', tone: 'amber' };
+    }
+  }
 
   /* ---------------- 事件处理（鼠标） ---------------- */
   const onCanvasClick = (): void => {
@@ -715,6 +744,7 @@ export function DriveTable({ view }: { view: DriveView }) {
                 {driving && !view.iDowned && winWarn && <div className="drv-warn amber">⚠ 有东西在抓{sideOf(view)}车窗 —— 准备关窗！</div>}
                 {driving && !view.iDowned && winActive && <div className="drv-warn blink">🚨 它正在爬进{sideOf(view)}车窗 —— 快关窗！</div>}
                 {driving && view.offRoad && <div className="drv-warn amber">⚠ 驶出了路面！开回路上</div>}
+                {driving && stationHint && <div className={`drv-warn ${stationHint.tone}`}>{stationHint.text}</div>}
               </div>
               {callVisible && latestCall && (
                 <div className="drv-call" key={latestCall.id}>
@@ -857,6 +887,10 @@ export function DriveTable({ view }: { view: DriveView }) {
                 <b>别停</b>：车速低于 30km/h 就在喂养车后的「猎影」，后视镜里的红眼越来越近就是它——追上即撞损车尾。车一<b>停稳</b>
                 ，附近的夜行者会被惊动冲过来扒车撕扯，唯一的解法是开起来——它跑得比慢车还快（起步约 32km/h，过的路牌越多越快），车得开得比它更快才甩得掉。
                 加油站必须停车才加得到油，所以每次加油都是一次赌博。
+              </p>
+              <p>
+                <b>加油站</b>：路边亮着「加油」灯箱的棚子，旁边路缘有一排小黄灯——把车停在小黄灯之间、<b>完全停稳</b>，油会自动加满（每秒
+                30%），不用按键；没停稳或者滑过了那一段都不加，车也不能倒。停车会招来夜行者，加到够用就走。
               </p>
               <p>
                 <b>真弯道</b>：按住 A/← D/→ 转车头，松手车头慢慢回正；弯道会把车往外甩，越快甩得越狠——不打方向就冲出路面，撞护栏扣耐久。

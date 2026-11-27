@@ -364,6 +364,28 @@ describe('DriveTable · 勿停对局页', () => {
     expect(screen.getByText(/驶出了路面/)).toBeTruthy();
   });
 
+  it('加油站提示：路段外不显示；路段内没停稳→教怎么加，停稳→正在加油，油满→快走，滑过头→说一声', () => {
+    const station = { at: 990, kind: 'station' as const, side: 'L' as const };
+    // 夹具默认：车在 1000m、60km/h、油 70% → 加油路段是 990~1020m
+    const far = render(<DriveTable view={drvView({ events: [{ ...station, at: 1300 }] })} />);
+    expect(screen.queryByText(/加油站|正在加油|滑过加油/)).toBeNull();
+    far.unmount();
+    const moving = render(<DriveTable view={drvView({ events: [station] })} />);
+    expect(screen.getByText(/加油站：停稳才加油 —— 松油门，踩刹车/)).toBeTruthy();
+    moving.unmount();
+    const filling = render(<DriveTable view={drvView({ events: [station], speed: 0 })} />);
+    expect(screen.getByText(/正在加油 70%/).className).toContain('ok'); // 好消息：绿色，不是警报
+    filling.unmount();
+    const full = render(<DriveTable view={drvView({ events: [station], speed: 0, fuel: 100 })} />);
+    expect(screen.getByText(/油是满的，不用加 —— 快走/)).toBeTruthy();
+    full.unmount();
+    const passed = render(<DriveTable view={drvView({ events: [station], pos: 1024 })} />); // 路段 990~1020，尾部多亮 6m
+    expect(screen.getByText(/滑过加油位置了/)).toBeTruthy();
+    passed.unmount();
+    const before = render(<DriveTable view={drvView({ events: [station], pos: 985 })} />);
+    expect(screen.getByText(/开到路边那排小黄灯之间/)).toBeTruthy();
+  });
+
   it('被扒的一侧画面泛红：左侧被扒 → 左侧红光亮、右侧不亮', async () => {
     render(
       <DriveTable view={drvView({ speed: 0, monsters: [{ id: 9, at: 1000, lat: -2.3, mode: 'latched', side: 'L', vs: 0, vx: 0, climbLeft: null }] })} />,
