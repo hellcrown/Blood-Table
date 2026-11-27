@@ -9,8 +9,10 @@
  * - 里程按速度外推；表针/方向盘/尾距平滑；
  * - 怪物位置插值：按服务端给的速度外推 + 向「目标继续外推」的位置校正；
  * - 特效：撞击震屏红闪、过路牌闪现、爬窗红光、路肩颠簸、被扒车时的持续震动，全部按帧衰减。
+ * - 挡风玻璃上趴着的东西：按车速决定它该爬到哪（clinger.ts），这里做帧间平滑并给出「正在爬」的幅度。
  */
 import { curvatureAt, stepSteering, type DriveView, type DriveSide, type DriveViewMonster } from '@shared/driveProtocol';
+import { CLINGER_CRAWL_RATE, CLINGER_SCRATCH_MS, clingerCreep } from './clinger';
 
 /** 怪物在客户端的跟踪状态（位置为插值后的当前值） */
 export interface MonsterTrack {
@@ -62,6 +64,10 @@ export class DriveFx {
   /** 被惊动 / 扒着车的夜行者数量 */
   hunting = 0;
   latched = 0;
+  /** 挡风玻璃上那东西爬到了哪：0=趴在左边，1=贴到驾驶员脸前（平滑值） */
+  creep = 0;
+  /** 它此刻正在爬动的幅度 0-1（四肢迈步用；停住为 0） */
+  creepCrawl = 0;
   /** 本地按下的转向（−1/0/1，预测用；由页面按键直接写入） */
   steerLocal: -1 | 0 | 1 = 0;
   readonly monsters = new Map<number, MonsterTrack>();
@@ -88,6 +94,8 @@ export class DriveFx {
   private lastHunting = 0;
   private startedAt = -1;
   private lastFrameAt = 0;
+  private lastCrawlSoundAt = Number.NEGATIVE_INFINITY;
+  private crawlPulse = false;
 
   /** 新视图到达：更新基准 + 检测事件跳变（state 帧全量重发，按数值判变化，不能按对象身份） */
   onView(view: DriveView, now: number): void {
@@ -112,6 +120,10 @@ export class DriveFx {
       this.lastSigns = view.signs;
       this.lastDur = view.durability;
       this.lastHunting = 0;
+      this.creep = clingerCreep(view.speed);
+      this.creepCrawl = 0;
+      this.crawlPulse = false;
+      this.lastCrawlSoundAt = Number.NEGATIVE_INFINITY;
     }
     this.basePos = view.pos;
     this.baseSpeed = view.speed;
@@ -192,6 +204,13 @@ export class DriveFx {
     return false;
   }
 
+  /** 挡风玻璃上那东西是否刮了一下玻璃（页面据此放刮擦音；看过即清） */
+  takeCrawlPulse(): boolean {
+    const pulse = this.crawlPulse;
+    this.crawlPulse = false;
+    return pulse;
+  }
+
   /** 每个渲染帧推进（dtMs 为距上一帧的毫秒） */
   frame(now: number, dtMs: number, view: DriveView): void {
     const dt = Math.min(0.1, Math.max(0.0005, dtMs / 1000));
@@ -206,6 +225,8 @@ export class DriveFx {
       this.predRel = this.ghostRel = this.baseRel;
       this.lateral = this.baseLat;
       this.rel = this.baseRel;
+      this.creep = clingerCreep(this.baseSpeed);
+      this.creepCrawl = 0;
     } else {
       const run = this.baseSpeed / 3.6;
       // 幽灵：服务端最后一帧状态 + 服务端已知的输入，继续往下积分
@@ -233,6 +254,16 @@ export class DriveFx {
       this.gap += (this.baseGap - this.gap) * Math.min(1, dt * 6);
     }
     this.speed = this.baseSpeed;
+
+    // 挡风玻璃上那东西：朝「当前车速对应的位置」爬；爬动幅度给四肢迈步，刚开始爬时刮一声玻璃
+    const crawlSpeed = Math.abs((clingerCreep(this.baseSpeed) - this.creep) * CLINGER_CRAWL_RATE);
+    this.creep += (clingerCreep(this.baseSpeed) - this.creep) * Math.min(1, dt * CLINGER_CRAWL_RATE);
+    const crawl = Math.min(1, crawlSpeed / 1.2);
+    this.creepCrawl += (crawl - this.creepCrawl) * Math.min(1, dt * 12);
+    if (crawlSpeed > 0.3 && now - this.lastCrawlSoundAt >= CLINGER_SCRATCH_MS) {
+      this.lastCrawlSoundAt = now;
+      this.crawlPulse = true;
+    }
 
     // 特效衰减
     this.hitShake = Math.max(0, this.hitShake - dt * 3.2);

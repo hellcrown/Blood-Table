@@ -11,6 +11,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { DRIVE_CALLS, type DriveView } from '@shared/driveProtocol';
 import { DriveTable } from '../../src/pages/DriveTable';
 import { net } from '../../src/net/socket';
+import { CLINGER_TIP_MS } from '../../src/drive/clinger';
 import { ME, T0, drvView, installCanvasStub, navView } from '../driveFixture';
 
 /** 3D 场景桩：记录 update/render/project/dispose 调用 */
@@ -384,6 +385,24 @@ describe('DriveTable · 勿停对局页', () => {
     passed.unmount();
     const before = render(<DriveTable view={drvView({ events: [station], pos: 985 })} />);
     expect(screen.getByText(/开到路边那排小黄灯之间/)).toBeTruthy();
+  });
+
+  it('挡风玻璃上那东西的开局提示：头几秒按岗位说法不同，过后消失', () => {
+    // 夹具默认 serverTime === startedAt：刚开局
+    const driver = render(<DriveTable view={drvView()} />);
+    expect(screen.getByText(/有东西趴在挡风玻璃上挡住左边.*听副驾驶报/)).toBeTruthy();
+    driver.unmount();
+    const nav = render(<DriveTable view={drvView({ myRole: 'navigate', canDrive: false, canNavigate: true })} />);
+    expect(screen.getByText(/驾驶员的左边被它挡住了.*由你看着地图报/)).toBeTruthy();
+    nav.unmount();
+    const solo = render(<DriveTable view={drvView({ solo: true, canNavigate: true })} />);
+    expect(screen.getByText(/看不清的看右上角地图/)).toBeTruthy();
+    solo.unmount();
+    const late = render(<DriveTable view={drvView({ serverTime: T0 + CLINGER_TIP_MS })} />);
+    expect(screen.queryByText(/挡风玻璃上/)).toBeNull();
+    late.unmount();
+    const over = render(<DriveTable view={drvView({ phase: 'gameover' })} />);
+    expect(screen.queryByText(/挡风玻璃上/)).toBeNull(); // 终局不提示
   });
 
   it('被扒的一侧画面泛红：左侧被扒 → 左侧红光亮、右侧不亮', async () => {

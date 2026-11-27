@@ -34,6 +34,7 @@ import {
 import { net } from '../net/socket';
 import { isKeyboardPC } from '../device';
 import { DriveFx } from '../drive/fx';
+import { CLINGER_TIP_MS } from '../drive/clinger';
 import { MAP_AHEAD_M, MAP_BACK_M, buildRoadPath, type MapTransform, type RoadSample } from '../drive/roadPath';
 import { mapHitTest, paintMap } from '../drive/map';
 import { DriveScene3D } from '../drive/scene/DriveScene3D';
@@ -558,6 +559,7 @@ export function DriveTable({ view }: { view: DriveView }) {
     if (view.gap < 20 && prev.gap >= 20) playSfx('alarm');
     if (view.mauls > prev.mauls) playSfx('bang');
     if (fx.takeHuntPulse()) playSfx('shriek');
+    if (fx.takeCrawlPulse()) playSfx('scratch'); // 挡风玻璃上那东西爬动时刮玻璃
     if (view.phase === 'gameover' && prev.phase !== 'gameover' && !spectating) {
       playSfx(view.result?.reason === 'won' ? 'win' : 'lose');
     }
@@ -589,6 +591,8 @@ export function DriveTable({ view }: { view: DriveView }) {
   );
   const stopped = view.speed < DRIVE_STATION_MAX_SPEED;
   const tankFull = view.fuel >= DRIVE_FUEL_MAX;
+  // 开局头几秒告诉车上的人：驾驶员看不清路是因为挡风玻璃上趴着个东西（不解释的话像画面出了毛病）
+  const clingerTip = driving && view.serverTime - view.startedAt < CLINGER_TIP_MS;
   let stationHint: { text: string; tone: string } | null = null;
   if (driving && station) {
     const before = view.pos < station.at;
@@ -733,6 +737,15 @@ export function DriveTable({ view }: { view: DriveView }) {
               <div ref={flashRef} className="drv-flash" />
               <div ref={signRef} className="drv-sign" />
               <div className="drv-warns">
+                {clingerTip && (
+                  <div className="drv-warn amber">
+                    {mode === 'navigator'
+                      ? '🫣 挡风玻璃上趴着个东西，驾驶员的左边被它挡住了——左边的弯、路上的东西由你看着地图报'
+                      : mode === 'solo'
+                        ? '🫣 有东西趴在挡风玻璃上挡住左边，车一慢它就凑到你脸前——看不清的看右上角地图'
+                        : '🫣 有东西趴在挡风玻璃上挡住左边，车一慢它就凑到你脸前——左边的路听副驾驶报'}
+                  </div>
+                )}
                 {driving && !view.solo && view.drivers === 0 && <div className="drv-warn blink">⚠ 无人驾驶！按 Tab 接管方向盘</div>}
                 {driving && latched > 0 && (
                   <div className="drv-warn blink">
@@ -896,8 +909,8 @@ export function DriveTable({ view }: { view: DriveView }) {
                 <b>真弯道</b>：按住 A/← D/→ 转车头，松手车头慢慢回正；弯道会把车往外甩，越快甩得越狠——不打方向就冲出路面，撞护栏扣耐久。
               </p>
               <p>
-                <b>驾驶 / 导航</b>：车灯只照清车头前三四十米，再往前是雾，弯后还有树林挡着——驾驶员看不清路，只管开车；副驾驶看地图（弯道、路障、夜行者、猎影都在上面），用
-                1-9 喊话和点地图放标记提前告诉驾驶员。黑暗里只剩反光的眼睛：看得见「有东西」，看不清在哪条道。Tab 切换岗位。
+                <b>驾驶 / 导航</b>：挡风玻璃上趴着个东西——从开局起就挡住驾驶员的左边，只留右前方一条缝；车一减速它就往驾驶员脸前爬，停稳时正好挡在正前方。所以驾驶员只管开车，看路的活交给副驾驶：副驾驶看地图（弯道、路障、夜行者、猎影都在上面），用
+                1-9 喊话和点地图放标记提前告诉驾驶员。黑暗里路中间的东西只剩反光的眼睛。Tab 切换岗位。
               </p>
               <p>
                 <b>窗户</b>：路肩补给要同侧外侧车道 + 该侧窗开着 + 低于 50km/h 驶过才收得到；但窗爬者会爬开着的窗（灯亮来得更勤），抓挠声是唯一预警。

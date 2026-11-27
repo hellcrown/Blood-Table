@@ -17,21 +17,22 @@ import type { ClusterData } from '../cluster';
 import type { DriveFx } from '../fx';
 import { PATH_STEP_M, buildRoadPath, placeAt, sampleAt, type RoadSample } from '../roadPath';
 import { Cockpit, MIRROR_FOV, MIRROR_H, type Seat } from './cockpit';
+import { Clinger } from './clinger';
 import { Crawler, Monsters, Shadow, applyGlints, glintScaleFactor } from './figures';
 import { Props } from './props';
 import { Sky, World, WORLD_AHEAD_M, WORLD_BACK_M } from './world';
 
 /** 镜头竖直视场角（度）——与驾驶舱相机一致 */
 const FOV = 60;
-/** 车灯是近光：射程六七十米、压得很低，实际看得清的只有车头前三四十米，再往前是雾和黑暗——
- *  弯后、远处一律看不见，驾驶员得靠副驾驶报路。首版照到两百多米开外，驾驶员自己就能看清整条路，
- *  副驾驶形同虚设。强度衰减为线性（decay 1）：近处要够亮（看得清车道线），远处靠射程与雾截断 */
-const HEADLIGHT = 160;
-const HEADLIGHT_RANGE = 70;
-const HEADLIGHT_FILL = 3;
-/** 天光（月光）：开着灯也只剩一点轮廓；关灯后几乎全黑——但招来的窗爬者更少 */
-const SKY_LAMP_ON = 0.16;
-const SKY_LAMP_OFF = 0.06;
+/** 车灯强度：衰减为线性（decay 1），近处不过曝到吞掉车道线。
+ *  路本身要照得清——驾驶员看不清路的原因不是黑（靠调黑实现过一版，和遮挡叠在一起没法开），
+ *  而是趴在挡风玻璃上的那东西（scene/clinger.ts）：它挡住左边，车一慢就挡到脸前 */
+const HEADLIGHT = 120;
+const HEADLIGHT_RANGE = 230;
+const HEADLIGHT_FILL = 5;
+/** 天光（月光）：极暗，只剩轮廓；关灯后更暗——但招来的窗爬者更少 */
+const SKY_LAMP_ON = 0.42;
+const SKY_LAMP_OFF = 0.16;
 
 export class DriveScene3D {
   readonly renderer: THREE.WebGLRenderer;
@@ -45,6 +46,8 @@ export class DriveScene3D {
   private readonly shadow = new Shadow();
   private readonly crawler: Crawler;
   private readonly cockpit = new Cockpit();
+  /** 挡风玻璃上趴着的东西：驾驶员看不清路的原因 */
+  private readonly clinger: Clinger;
   private readonly headL: THREE.SpotLight;
   private readonly headR: THREE.SpotLight;
   private readonly fill: THREE.SpotLight;
@@ -69,12 +72,12 @@ export class DriveScene3D {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMappingExposure = 1.1;
 
     const night = new THREE.Color(0x05060c);
     this.scene.background = night;
-    // 指数雾：四十米外开始发灰，七八十米外没入黑暗（车灯射程之内才看得清，弯后看不见）
-    this.scene.fog = new THREE.FogExp2(night, 0.017);
+    // 指数雾：约 230m 外一切没入黑暗
+    this.scene.fog = new THREE.FogExp2(night, 0.0105);
 
     this.scene.add(this.sky.group);
     this.scene.add(this.world.group);
@@ -84,15 +87,15 @@ export class DriveScene3D {
     this.world.group.add(this.shadow.group);
     this.monsters = new Monsters(this.world.group, this.car);
     this.crawler = new Crawler(this.car);
+    this.clinger = new Clinger(this.car);
 
     /* 灯：极暗的天光（只剩轮廓）+ 两个真实的聚光车灯 + 近处补光 */
     this.hemi = new THREE.HemisphereLight(0x27314f, 0x05060a, SKY_LAMP_ON);
     this.scene.add(this.hemi);
-    // 车灯压得低（照路面，不照树梢）：否则路边松林被照亮，等于把弯道走向提前告诉了驾驶员
     const head = (x: number, aimX: number): THREE.SpotLight => {
-      const l = new THREE.SpotLight(0xfff1d2, HEADLIGHT, HEADLIGHT_RANGE, 0.38, 0.7, 1.0);
+      const l = new THREE.SpotLight(0xfff1d2, HEADLIGHT, HEADLIGHT_RANGE, 0.42, 0.6, 1.0);
       l.position.set(x, 0.82, -2.0);
-      l.target.position.set(aimX, -0.6, -34);
+      l.target.position.set(aimX, 0, -50);
       this.car.add(l);
       this.car.add(l.target);
       return l;
@@ -195,6 +198,8 @@ export class DriveScene3D {
     this.monsters.sync(fx.monsters.values(), this.path, pos, fx.lateral, now);
     this.shadow.update(this.path, pos, fx.gap, now);
     this.crawler.update(view.windows, now);
+    // 挡风玻璃上那东西：盯着当前这台镜头看；附近有夜行者被惊动/扒着车时更躁动
+    this.clinger.update(fx.creep, fx.creepCrawl, fx.hunting + fx.latched, this.cockpit.camera, now);
 
     // 仪表盘 10Hz 重绘
     if (now - this.lastClusterAt >= 100) {
@@ -252,6 +257,7 @@ export class DriveScene3D {
     this.monsters.dispose();
     this.shadow.dispose();
     this.crawler.dispose();
+    this.clinger.dispose();
     this.props.dispose();
     this.world.dispose();
     this.sky.dispose();
