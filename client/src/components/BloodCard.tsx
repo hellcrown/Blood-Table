@@ -67,7 +67,6 @@ export function BCard({
       {joker ? (
         <div className={`pcard ${size} joker`}>
           <span className="joker-text">JOKER</span>
-          <span className="joker-star">★</span>
           <span className="joker-label">王</span>
         </div>
       ) : (
