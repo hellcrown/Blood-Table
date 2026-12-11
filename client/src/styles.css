@@ -553,7 +553,7 @@ select:focus {
 
 .lobby-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 18px;
 }
@@ -579,6 +579,15 @@ select:focus {
 
 .row select {
   flex: 1;
+}
+
+.lobby-actions > div,
+.lobby-actions .row select {
+  min-width: 0;
+}
+
+.lobby-actions .row select {
+  max-width: 100%;
 }
 
 .row input {
@@ -1700,8 +1709,40 @@ select:focus {
 /* ---------- 窄屏 ---------- */
 
 @media (max-width: 720px) {
+  .lobby {
+    padding: 16px 10px;
+  }
+
+  .lobby-card {
+    min-width: 0;
+    padding: 20px clamp(12px, 4vw, 24px);
+    overflow-wrap: anywhere;
+  }
+
   .lobby-actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lobby-card :is(.create-box .row, .auth-box, .auth-form, .rejoin-banner, .room-list-head) {
+    flex-wrap: wrap;
+  }
+
+  .lobby-card .auth-form input {
+    flex: 1 1 12rem;
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .lobby-card .create-box .row > .hint {
+    flex: 1 1 9rem;
+  }
+
+  .lobby-card .join-box .code-input::placeholder {
+    letter-spacing: normal;
+  }
+
+  .lobby-card .subtitle.dim + .subtitle.dim {
+    margin-top: 0;
   }
 
   .settings-grid {
@@ -5653,4 +5694,41 @@ body {
 }
 .drv-roomgate b {
   color: #f0b44a;
+}
+
+/* 手机牌桌：以每块面板的内容宽度排版，允许各行独立折行。 */
+@media (max-width: 900px) {
+  .blood-area.table-ring { align-items: stretch; }
+  .blood-side > :is(.box-title, .blood-loglist) { min-width: 0; }
+  .bp-cards { max-width: 100%; flex-wrap: wrap; }
+  .mc-head { flex-wrap: wrap; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 720px) {
+  .blood-area.table-ring { padding-inline: 10px; }
+  .blood-main .bp-panel { padding-inline: 10px; }
+  .market-slots { grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr)); }
+  .market-strip { padding-inline: 8px; }
+  .overlay > .panel { min-width: 0; max-width: calc(100% - 16px); }
+  .panel-actions, .sd-controls, .sd-status, .sd-seat-head, .hand-sort-row { flex-wrap: wrap; }
+  .panel-actions > *, .sd-seat-name { max-width: 100%; overflow-wrap: anywhere; }
+  .char-pick-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+    justify-items: center;
+  }
+  .char-pick-row .char-card { width: 100%; max-width: 190px; }
+  .showdown .showdown-panel { width: calc(100% - 16px); padding-inline: 8px; }
+  .sd-seat { flex-basis: 100%; padding-inline: 8px; }
+  .sd-cards {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 58px));
+    gap: 6px;
+    padding: 5px 7px;
+  }
+  .sd-card-inner { width: 100%; height: auto; aspect-ratio: 58 / 81; }
+  .sd-card-face .bcard-wrap, .sd-card-face .pcard { width: 100%; height: 100%; }
+  .table-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table-pos, .table-center-x { min-width: 0; overflow-wrap: anywhere; }
 }
