@@ -2881,7 +2881,7 @@ export function BloodTable({ view }: { view: BloodView }) {
 
       {/* 黑市牌宣告浮窗：全员可见（按效果类型定制特效） */}
       {view.announce && annHiddenAt !== view.announce.at && (
-        <div className={`announce-float fx-${annFx ?? 'none'}`} onClick={() => setAnnHiddenAt(view.announce!.at)}>
+        <div key={view.announce.at} className={`announce-float fx-${annFx ?? 'none'}`} onClick={() => setAnnHiddenAt(view.announce!.at)}>
           <div className="announce-head">
             <b>【{view.announce.name}】</b>
             <span className={`mc-kind k-${view.announce.kind}`}>

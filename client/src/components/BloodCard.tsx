@@ -54,6 +54,14 @@ export function BCard({
     <div
       className={`bcard-wrap ${selected ? 'sel' : ''} ${dim ? 'dim' : ''} ${onClick ? 'clickable' : ''}`}
       onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-pressed={onClick ? selected : undefined}
+      onKeyDown={onClick ? (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat) onClick();
+      } : undefined}
       title={c.chipIds.map((id) => BLOOD_MARKET_BY_ID.get(id)?.text).join('\n')}
     >
       {joker ? (
@@ -72,7 +80,8 @@ export function BCard({
       )}
       {c.chipIds.length > 0 && (
         <span className="chip-badge" title={c.chipIds.map((id) => BLOOD_MARKET_BY_ID.get(id)?.text).join('\n')}>
-          片{c.chipIds.length > 1 ? c.chipIds.length : ''}
+          <span className="chip-contact" aria-hidden="true" />
+          {c.chipIds.length > 1 ? `×${c.chipIds.length}` : '芯'}
         </span>
       )}
     </div>

@@ -1554,10 +1554,31 @@ select:focus {
 
 .bcard-wrap.clickable {
   cursor: pointer;
+  transition: transform 130ms ease-out, box-shadow 130ms ease-out;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bcard-wrap.clickable:not(.sel):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 9px #0006;
+  }
+}
+
+.bcard-wrap.clickable:focus-visible {
+  outline: 3px dashed #fff1bb;
+  outline-offset: 3px;
+}
+
+.bcard-wrap.clickable:not(.sel):active,
+.bcard-wrap.clickable.sel:active {
+  transform: translateY(1px) scale(.97);
+  transition-duration: 45ms;
 }
 
 .bcard-wrap.sel {
   outline: 3px solid var(--gold);
+  box-shadow: 0 5px 12px #0007;
   transform: translateY(-6px);
 }
 
@@ -1569,13 +1590,28 @@ select:focus {
   position: absolute;
   top: -7px;
   right: -7px;
-  background: #1d3a2a;
-  border: 1px solid #7fd6a4;
-  color: #7fd6a4;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: linear-gradient(140deg, #326451, #183328);
+  border: 1px solid #b2e7c5;
+  color: #e4ffe9;
   font-size: 10px;
-  border-radius: 99px;
-  padding: 0 5px;
+  border-radius: 3px;
+  padding: 1px 4px;
+  line-height: 1.2;
+  font-weight: 700;
+  transform: rotate(5deg);
+  box-shadow: 0 2px 3px #0006;
   z-index: 2;
+}
+
+.chip-contact {
+  width: 7px;
+  height: 8px;
+  border: 1px solid #e8cc87;
+  border-radius: 2px;
+  background: repeating-linear-gradient(0deg, #cca557 0 2px, #795c2b 2px 3px);
 }
 
 .pcard.joker {
@@ -3552,9 +3588,15 @@ body {
 
 /* 塔罗师分步换牌：本步「先抽」到手的牌（金色描边 + 角标），提示刚到手、可点选弃置 */
 .hand-cell.just-drawn .bcard-wrap {
+  animation: blood-draw-in 240ms ease-out;
   outline: 2px solid #e8b84b;
   outline-offset: 2px;
   border-radius: 8px;
+}
+
+@keyframes blood-draw-in {
+  from { opacity: .5; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 .drawn-tag {
@@ -3587,7 +3629,24 @@ body {
 .announce-float:has(.fx-img) .announce-text,
 .announce-float:has(.fx-img) .announce-extra,
 .announce-float:has(.fx-img) .announce-tip {
-  padding-right: 126px;
+  padding-right: clamp(74px, 28vw, 138px);
+}
+
+.announce-float .fx-img {
+  max-width: clamp(68px, 25vw, 126px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-cell.just-drawn .bcard-wrap,
+  .announce-float[class],
+  .announce-fx * {
+    animation: none;
+  }
+  .bcard-wrap.clickable { transition: none; }
+  .announce-float .fx-img { display: none; }
+  .announce-float:has(.fx-img) > :is(.announce-head, .announce-text, .announce-extra, .announce-tip) {
+    padding-right: 0;
+  }
 }
 
 .act-row.wrap {
