@@ -1,3 +1,4 @@
+import { MarketHeading, MarketSeal } from '../components/MarketHeading';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playSfx } from '../audio/sound';
 import type { FxEvent } from '../net/socket';
@@ -14,7 +15,7 @@ import { CodexModal } from '../components/CodexModal';
 import { SettingsModal } from '../components/SettingsModal';
 import { BLOOD_CHAR_BY_ID } from '@shared/bloodChars';
 import { CharDetail, CharPortrait } from '../components/CharCard';
-import { CardView } from '../components/Card';
+import { BloodArena } from '../components/BloodArena';
 import { BCard, cardEffRank, cardLabel, effLabel, effRankOf, sortHandByType } from '../components/BloodCard';
 import { Showdown, type ShowdownRow } from '../components/Showdown';
 import { PhaseBar } from '../components/PhaseBar';
@@ -27,9 +28,10 @@ function playFlyFx(kind: 'flower' | 'egg', fromSeat: number, toSeat: number): vo
   const a = fromEl.getBoundingClientRect();
   const b = toEl.getBoundingClientRect();
   playSfx('tap');
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const el = document.createElement('div');
-  el.className = 'fx-fly';
-  el.textContent = kind === 'flower' ? '🌸' : '🥚';
+  el.className = 'fx-fly sticker-' + kind;
+  el.setAttribute('aria-hidden', 'true');
   el.style.left = `${a.left + a.width / 2 - 16}px`;
   el.style.top = `${a.top + a.height / 2 - 16}px`;
   document.body.appendChild(el);
@@ -49,7 +51,7 @@ function playFlyFx(kind: 'flower' | 'egg', fromSeat: number, toSeat: number): vo
       window.setTimeout(() => toEl.classList.remove('fx-shake'), 600);
       const splat = document.createElement('span');
       splat.className = 'fx-splat';
-      splat.textContent = '💥';
+      splat.classList.add('sticker-splat');
       toEl.appendChild(splat);
       window.setTimeout(() => splat.remove(), 1000);
       // 蛋液滑落：数道蛋黄滴痕从撞击点向下滑，错峰拖尾
@@ -67,7 +69,7 @@ function playFlyFx(kind: 'flower' | 'egg', fromSeat: number, toSeat: number): vo
     } else {
       const pop = document.createElement('span');
       pop.className = 'fx-pop';
-      pop.textContent = '🌸';
+      pop.classList.add('sticker-flower');
       toEl.appendChild(pop);
       window.setTimeout(() => pop.remove(), 900);
     }
@@ -118,8 +120,11 @@ Object.assign(
     string
   >,
 );
-const fxUrlOf = (defId: string): string | undefined =>
-  FX_MODULES[`../assets/fx/${defId}.webp`] ?? FX_MODULES[`../assets/fx/${defId}.gif`];
+function fxUrlOf(defId: string): string | undefined {
+  const family = /^(limiter|calib)[1-4]$/.exec(defId)?.[1];
+  return FX_MODULES[`../assets/fx/${defId}.webp`] ?? FX_MODULES[`../assets/fx/${defId}.gif`]
+    ?? (family ? FX_MODULES[`../assets/fx/${family}.gif`] : undefined);
+}
 
 /** 拓展牌目标选择提示（点击对方面板执行） */
 const TARGET_LABELS: Record<string, string> = {
@@ -142,28 +147,6 @@ const ANNOUNCE_FX_KINDS = new Set([
   'dealerLicense',
 ]);
 
-/** 其它效果的通用宣告动画 emoji */
-const ANNOUNCE_FX_EMOJI: Record<string, string> = {
-  closingGift: '🩸',
-  bloodShare: '🩸',
-  stealPrivilege: '👑',
-  settleWinTicket: '🎫',
-  selfDestruct: '💥',
-  magCoil: '🧲',
-  imitate: '🔖',
-  copyChip: '🧬',
-  settleWin: '👑',
-  settleLose: '🩸',
-  revealGain: '🩸',
-  revealSteal: '🏴‍☠️',
-  rankMod: '🔧',
-  suit: '♦️',
-  suitWild: '🎨',
-  rankWild: '🎯',
-  wild: '🃏',
-  dupe: '🪞',
-  todo: '✨',
-};
 
 type SortMode = 'none' | 'suit' | 'rank';
 
@@ -287,18 +270,7 @@ export function BloodTable({ view }: { view: BloodView }) {
   // 环绕布局方位：下家→左、对家→上、上家→右（2 人局对家在上）*/
   // 观战中：自己不是对局玩家（me.seat === -1），只收视图
   const spectating = view.me.seat < 0;
-  const oppRingArea = (oppSeat: number, v: BloodView): string => {
-    const nn = v.players.length;
-    if (v.me.seat < 0) {
-      // 观战者：四个方位全用来展示玩家（含底部）
-      const rel = (oppSeat + 1) % nn;
-      return rel === 1 ? 'ring-left' : rel === 2 ? 'ring-top' : rel === 3 ? 'ring-right' : 'ring-bottom';
-    }
-    const rel = (oppSeat - v.me.seat + nn) % nn;
-    if (nn >= 4) return rel === 1 ? 'ring-left' : rel === 2 ? 'ring-top' : rel === 3 ? 'ring-right' : 'ring-right';
-    if (nn === 3) return rel === 1 ? 'ring-left' : 'ring-top';
-    return 'ring-top';
-  };
+  const [inspectedSeat, setInspectedSeat] = useState<number | null>(null);
   const isHost = view.hostId === net.playerId;
 
   // 阶段/回合切换时清空各阶段的选择状态（防止上一阶段的残留占用选择上限）
@@ -475,6 +447,7 @@ export function BloodTable({ view }: { view: BloodView }) {
   // 黑市宣告特效数据（按效果类型定制）
   const annDef = view.announce ? BLOOD_MARKET_BY_ID.get(view.announce.defId) : undefined;
   const annFx = annDef?.effect.k ?? null;
+  const annImage = view.announce && fxUrlOf(view.announce.defId);
   const annRoll = Number(/掷出\s*(\d)/.exec(view.announce?.extra ?? '')?.[1] ?? 0);
 
   // 对决演示：结算数据 → 双方摊牌（魁首在前，同一桌面依次翻牌展开，同屏对比牌型与点数）
@@ -1090,28 +1063,22 @@ export function BloodTable({ view }: { view: BloodView }) {
         {spectating && (
           <div className="spectate-banner">🔭 观战中 —— 对局结束后退出房间再重新加入即可入座</div>
         )}
-        <div className="blood-area table-ring">
-          {opponents.map((opp) => (
-            <div
-              key={opp.seat}
-              data-seat={opp.seat}
-              className={`bp-panel seat-${opp.seat % 4} ${oppRingArea(opp.seat, view)} ${view.turnSeat === opp.seat ? 'to-act' : ''} ${
-                reactMode ? 'react-target' : ''
-              }`}
-              onClick={
-                reactMode && !spectating
-                  ? (e) => {
-                      // 互动模式下点面板内操作按钮（掠夺/指定目标等）只走按钮自身动作，不同时误发互动
-                      if ((e.target as HTMLElement).closest('button,.log-card')) return;
-                      // 连砸：模式保持粘性，快速连点同一面板连续投掷；超速点击静默丢弃
-                      const now = Date.now();
-                      if (now - lastReactRef.current < 250) return;
-                      lastReactRef.current = now;
-                      send({ t: 'react', seat: opp.seat, kind: reactMode });
-                    }
-                  : undefined
+        <div className={`blood-area arena-layout ${['buy','refreshPick','smugglerMark'].includes(view.prompt.k) ? 'shopping' : ''}`}>
+          <BloodArena view={view} inspected={inspectedSeat} reacting={!!reactMode && !spectating} onSeat={seat => {
+            if (reactMode && !spectating && seat !== view.me.seat) {
+              const now = Date.now();
+              if (now - lastReactRef.current >= 250) {
+                lastReactRef.current = now;
+                send({ t: 'react', seat, kind: reactMode });
               }
-            >
+            } else if (seat === view.me.seat) {
+              if (me.tempChar || me.charId) setCharDetail(me.tempChar || me.charId);
+            } else {
+              setInspectedSeat(current => current === seat ? null : seat);
+            }
+          }} />
+          {opponents.filter(opp => opp.seat === inspectedSeat).map((opp) => (
+            <div key={opp.seat} className="bp-panel arena-inspector">
               <div className="bp-head">
                 <span className="bp-name">
                   {opp.name}
@@ -1135,11 +1102,6 @@ export function BloodTable({ view }: { view: BloodView }) {
                 </span>
               </div>
               <div className="bp-body">
-                <div className="bp-cards">
-                  {opp.played && view.phase === 'reveal'
-                    ? opp.played.map((c) => <BCard key={c.id} c={c} size="sm" />)
-                    : Array.from({ length: opp.locked ? 5 : 0 }, (_, i) => <CardView key={i} faceDown size="sm" />)}
-                </div>
                 <div className="bp-stats">
                   手牌 {opp.handCount} · 牌库 {opp.drawCount} ·{' '}
                   {opp.itemCount > 0 ? (
@@ -1215,10 +1177,12 @@ export function BloodTable({ view }: { view: BloodView }) {
               {view.market.map((m, i) => {
                 const pickable = view.prompt.k === 'refreshPick';
                 const smugPickable = view.prompt.k === 'smugglerMark' && m.defId != null;
+                const price = view.prompt.k === 'buy' ? effBuyCost(i, m) : m.cost;
                 const selected = (pickable && refreshPick.includes(i)) || (smugPickable && smugSlot === i);
                 return (
                   <div
-                    key={i}
+                    key={`${i}-${m.defId}`}
+                    data-kind={m.defId ? m.kind : undefined}
                     className={`market-card ${i >= 3 ? 'hot' : ''} ${selected ? 'sel' : ''} ${(pickable || smugPickable) && m.defId ? 'clickable' : ''}`}
                     onClick={
                       pickable && m.defId
@@ -1233,21 +1197,16 @@ export function BloodTable({ view }: { view: BloodView }) {
                   >
                     {m.defId ? (
                       <>
-                        <div className="mc-head">
-                          <b>{m.name}</b>
-                          <span className={`mc-kind k-${m.kind}`}>
-                            {m.kind === 'chip' ? '芯片' : m.kind === 'item' ? '道具' : '交易'}
-                          </span>
-                        </div>
+                        <MarketHeading name={m.name} kind={m.kind} />
                         <div className="mc-text">{m.text}</div>
                         <div className="mc-foot">
-                          <span className="mc-cost">🩸{m.cost}</span>
+                          <span className="mc-cost">售价 {price} 血筹</span>
                           {m.bonus > 0 && (
                             <span
                               className="mc-gain"
                               title="购买此牌时，栏位上累积的血筹随牌一起带走（是奖励，不加价）；每轮购买阶段结束最右两格各叠 1 血筹，牌被换掉则血筹一同弃置"
                             >
-                              带走 🩸{m.bonus}
+                              带走 +{m.bonus} 血筹
                             </span>
                           )}
                           {(view.me.smugglerSlot === i || m.marked) && <span className="mc-bonus">🚚已标记</span>}
@@ -1256,7 +1215,7 @@ export function BloodTable({ view }: { view: BloodView }) {
                             <button
                               className="btn tiny"
                               disabled={
-                                view.me.blood < effBuyCost(i, m) ||
+                                view.me.blood < price ||
                                 (BLOOD_MARKET_BY_ID.get(m.defId)?.kind === 'chip' && view.me.discard.length === 0)
                               }
                               title={
@@ -1320,7 +1279,7 @@ export function BloodTable({ view }: { view: BloodView }) {
           </div>
 
           {!spectating && (
-          <div className={`bp-panel mine ring-bottom seat-${view.me.seat % 4} self ${view.turnSeat === view.me.seat ? 'to-act' : ''}`} data-seat={view.me.seat}>
+          <div className={`bp-panel mine ring-bottom seat-${view.me.seat % 4} self ${view.turnSeat === view.me.seat ? 'to-act' : ''}`} >
             <div className="bp-head">
               <span className="bp-name">
                 {me.name}
@@ -1542,6 +1501,10 @@ export function BloodTable({ view }: { view: BloodView }) {
                       const ev = evalBloodHand(evalMyPlay(chosen));
                       const ordered = sortHandByType(chosen, ev.cat);
                       send({ t: 'bPlay', cardIds: ordered.map((c) => c.id) });
+                      document.querySelector('.blood-arena')?.scrollIntoView({
+                        block: 'nearest',
+                        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                      });
                       playSfx('lock');
                       setSelPlay([]);
                     }}
@@ -2881,7 +2844,7 @@ export function BloodTable({ view }: { view: BloodView }) {
 
       {/* 黑市牌宣告浮窗：全员可见（按效果类型定制特效） */}
       {view.announce && annHiddenAt !== view.announce.at && (
-        <div key={view.announce.at} className={`announce-float fx-${annFx ?? 'none'}`} onClick={() => setAnnHiddenAt(view.announce!.at)}>
+        <div key={view.announce.at} data-kind={view.announce.kind} className={`announce-float market-notice fx-${annFx ?? 'none'}`} onClick={() => setAnnHiddenAt(view.announce!.at)}>
           <div className="announce-head">
             <b>【{view.announce.name}】</b>
             <span className={`mc-kind k-${view.announce.kind}`}>
@@ -2894,15 +2857,10 @@ export function BloodTable({ view }: { view: BloodView }) {
           </div>
           <div className="announce-text">{view.announce.text}</div>
           {view.announce.extra && <div className="announce-extra">{view.announce.extra}</div>}
-          <div className="announce-tip">已向所有人宣告 · 点击关闭</div>
+          <button type="button" className="announce-tip notice-close">关闭宣告</button>
 
-          {/* 自定义动画（assets/fx/<defId>）：全亮度显示在右侧，文字自动让位 */}
-          {view.announce && fxUrlOf(view.announce.defId) && (
-            <img className="fx-img" src={fxUrlOf(view.announce.defId)} alt="" />
-          )}
-
-          {/* 效果特效层（emoji 水印，仅无自定义动画的牌显示） */}
-          <div className="announce-fx">
+          <div className="market-notice-art" aria-hidden="true">
+            {annImage ? <img src={annImage} alt="" /> : <>
             {annFx === 'rollDice' && (
               <div className="fx-dice">
                 <span className="fx-dice-face">{DICE_FACES[annRoll - 1] ?? '⚄'}</span>
@@ -2947,13 +2905,8 @@ export function BloodTable({ view }: { view: BloodView }) {
                 <span className="scale-emoji">⚖️</span>
               </div>
             )}
-            {annFx != null &&
-              !ANNOUNCE_FX_KINDS.has(annFx) &&
-              !(view.announce && fxUrlOf(view.announce.defId)) && (
-                <div className="fx-generic">
-                  <span>{ANNOUNCE_FX_EMOJI[annFx] ?? '✨'}</span>
-                </div>
-              )}
+            {(!annFx || !ANNOUNCE_FX_KINDS.has(annFx)) && <MarketSeal kind={view.announce.kind} effect={annFx ?? undefined} />}
+            </>}
           </div>
         </div>
       )}

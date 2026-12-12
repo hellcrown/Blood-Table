@@ -42,7 +42,7 @@ export function BCard({
   onClick,
 }: {
   c: BloodCardView;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   selected?: boolean;
   dim?: boolean;
   onClick?: () => void;

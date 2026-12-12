@@ -1,4 +1,5 @@
 import { BLOOD_CHAR_BY_ID, type BloodCharDef } from '@shared/bloodChars';
+import { RoleArt } from './RoleArt';
 
 /** 实装状态徽标文案 */
 function implLabel(def: BloodCharDef): string | null {
@@ -31,7 +32,7 @@ export function CharPortrait({
       onClick={onClick}
     >
       <div className="char-frame">
-        <span className="char-art">{def.emoji}</span>
+        <RoleArt id={def.id} />
       </div>
       <div className="char-plate">
         <b>{def.name}</b>

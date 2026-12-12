@@ -86,3 +86,180 @@
 .char-card .char-impl,.char-card .char-diff { background: #2a2322; }
 .char-card.sm .char-impl,.char-card.sm .char-diff { position: static; }
 .char-card.sm { gap: 4px; }
+
+/* 黑市铜版卡：标头、价签与宣告沿用同一套类别颜色。 */
+[data-kind="chip"] { --market-ink: #a7d3ba; --market-wash: #253a33; }
+[data-kind="item"] { --market-ink: #e7c287; --market-wash: #433328; }
+[data-kind="secret"] { --market-ink: #e5a3ad; --market-wash: #442933; }
+.market-strip .market-slots {
+  grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr));
+}
+.market-card[data-kind] {
+  background: linear-gradient(155deg,var(--market-wash),#251e21 56%);
+  border-top: 2px solid var(--market-ink);
+  padding: 9px;
+  gap: 7px;
+}
+.market-card .market-heading {
+  display: grid;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 5px;
+}
+.market-heading b { font-size: 15px; line-height: 1.28; color: #f6ead6; overflow-wrap: anywhere; }
+.market-heading .mc-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 5px 1px 2px;
+  background: #17161977;
+  color: var(--market-ink);
+}
+.market-seal { display: block; width: 18px; height: 18px; }
+.market-card .mc-text { color: #d5c5b9; }
+.market-card .mc-foot { border-top: 1px solid #a48b622f; padding-top: 6px; }
+.market-card .mc-cost { color: #f0d4a0; font-variant-numeric: tabular-nums; }
+.market-card .mc-gain { white-space: normal; }
+.market-card.clickable { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.market-card.sel { border-color: #f2ce8d; box-shadow: inset 0 0 0 1px #edc884,0 2px 8px #0006; }
+.market-card .mc-foot button { min-height: 32px; }
+.market-card:not([data-kind]):has(.mc-empty) { border-style: dashed; background: #21171b; box-shadow: none; }
+.market-notice {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(52px,16vw,78px);
+  column-gap: 10px;
+  align-items: start;
+  max-height: calc(100dvh - 100px - var(--sat) - var(--sab));
+  overflow: auto;
+  border-color: var(--market-ink);
+  background: linear-gradient(115deg,#281b22 45%,var(--market-wash));
+}
+.market-notice > :not(.market-notice-art) { grid-column: 1; overflow-wrap: anywhere; }
+.market-notice-art {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  color: var(--market-ink);
+  border: 3px double currentColor;
+  border-radius: 50%;
+  background: repeating-linear-gradient(120deg,#292326 0 3px,#353033 3px 4px);
+  animation: market-stamp-in .38s ease-out both;
+}
+.market-notice-art img { width: 100%; height: 100%; object-fit: contain; }
+.market-notice-art .market-seal { width: 72%; height: 72%; }
+.notice-close { justify-self: start; background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; }
+@keyframes market-stamp-in {
+  from { opacity: .25; transform: rotate(-16deg) scale(1.12); }
+  to { opacity: 1; transform: none; }
+}
+@media (any-pointer: coarse) {
+  .market-card .mc-foot button { min-height: 42px; padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-notice-art, .market-notice-art * { animation: none !important; }
+  .market-notice-art:has(img) { display: none; }
+  .market-notice:has(.market-notice-art img) { grid-template-columns: minmax(0,1fr); }
+}
+.role-art {
+  display: block;
+  background-image: url('./assets/role-portraits.webp');
+  background-size: 800% 800%;
+  background-repeat: no-repeat;
+}
+.char-card .char-frame {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.char-card .char-frame::before { content: none; }
+.char-frame .role-art { width: 100%; height: 100%; filter: none; }
+
+.blood-main .arena-layout { display: flex; flex-direction: column; align-items: stretch; container-type: inline-size; }
+.arena-layout > .market-strip { order: 2; }
+.arena-layout.shopping > .market-strip { order: 0; }
+.blood-arena {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  --seat-width: clamp(64px, 13cqi, 118px);
+  grid-template-columns: var(--seat-width) minmax(0,1fr) var(--seat-width);
+  grid-template-areas: '. north .' 'west pot east' '. south .';
+  gap: 4px;
+  align-items: center;
+  justify-items: center;
+  padding: 8px;
+  border: 1px solid #604e39;
+  border-radius: 14px;
+  background: radial-gradient(ellipse,#233a32,#142920 64%,#211c1c 65%,#302526);
+}
+.blood-arena::before {
+  content: ''; position: absolute; inset: 9% 3%;
+  border-radius: 50%; border: 3px double #ae9662; z-index: -1;
+  background: repeating-linear-gradient(115deg,#ffffff02 0 1px,transparent 1px 4px);
+  box-shadow: inset 0 0 28px #0008,0 3px 8px #0008;
+}
+.arena-seat {
+  position: relative; isolation: isolate; display: grid; align-content: end;
+  width: var(--seat-width); max-width: 100%;
+  height: clamp(82px, 11vw, 115px); padding: 0; text-align: left;
+  background: #211c1c; color: #fff1d2; cursor: pointer;
+  border: 1px solid #af9062; border-radius: 5px;
+  box-shadow: 0 3px 8px #080807aa;
+}
+.arena-seat.north { grid-area: north; }
+.arena-seat.west { grid-area: west; }
+.arena-seat.east { grid-area: east; }
+.arena-seat.south { grid-area: south; }
+.arena-seat .role-art { position: absolute; inset: 0; border-radius: inherit; z-index: -2; }
+.arena-seat::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(0deg,#150f11 0%,#160d12b8 30%,transparent 64%);
+}
+.arena-seat.acting { outline: 2px solid #f1cc84; box-shadow: 0 0 15px #cea65566; }
+.arena-seat[aria-pressed="true"] { border-color: white; }
+.arena-identity, .arena-res { padding-inline: 4px; min-width: 0; }
+.arena-seat { grid-template-columns: minmax(0,1fr); }
+.arena-identity strong,.arena-identity small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.2; }
+.arena-identity strong { font-size: 13px; }
+.arena-identity small { font-size: 10px; color: #e6d6c0; }
+.arena-res { display: flex; align-items: center; gap: 3px; font: bold 11px/1.35 Georgia,serif; }
+.arena-res i { font: normal 10px serif; color: #f2cb7f; }
+.arena-res i:first-child { color: #fb8c93; }
+.arena-crown { position: absolute; top: 1px; right: 3px; color: #ffd682; text-shadow: 0 1px 3px #000; }
+.arena-pot {
+  grid-area: pot; display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; width: 100%; min-width: 0; min-height: 76px; gap: 6px 14px;
+}
+.arena-mark {
+  border: 3px double #b8a27088; border-radius: 50%; width: 58px; aspect-ratio: 1;
+  display: grid; place-items: center; color: #c1ac79aa; font: 36px Georgia,serif;
+}
+.pot-hand { min-width: 0; max-width: 100%; text-align: center; }
+.arena-pot.occupied { max-width: 334px; }
+.pot-owner { display: block; color: #e8dbb9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.pot-cards { display: flex; padding: 5px 3px; align-items: center; justify-content: center; }
+.pot-cards > div { animation: pot-deal .34s ease-out backwards; animation-delay: var(--delay); }
+.pot-cards > div + div { margin-left: -3px; }
+.pot-cards.sealed .pcard { box-shadow: 2px 2px #c0a777,3px 3px #45252c; }
+.from-south { --dy: 24px; } .from-north { --dy: -24px; }
+.from-east { --dx: 30px; } .from-west { --dx: -30px; }
+@keyframes pot-deal { from { opacity: 0; transform: translate(var(--dx,0),var(--dy,0)) rotate(-7deg) scale(.89); } }
+.sticker-flower,.sticker-egg,.sticker-splat { width: 40px; height: 40px; background: center/contain no-repeat; }
+.sticker-flower { background-image: url('./assets/rose-sticker.svg'); }
+.sticker-egg { background-image: url('./assets/egg-sticker.svg'); }
+.sticker-splat { border-radius: 60% 40% 64% 36%; background: radial-gradient(ellipse,#edac2b 0 26%,#ffd977 29% 39%,#fff1ccc9 43% 66%,transparent 70%); }
+@media (max-width: 540px) {
+  .blood-main .arena-layout { padding: 6px; }
+  .blood-arena { padding: 5px; }
+  .arena-seat { width: 64px; }
+  .pot-cards > div + div { margin-left: -8px; }
+}
+@media (prefers-reduced-motion: reduce) { .pot-cards > div { animation: none; } }

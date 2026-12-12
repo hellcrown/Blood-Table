@@ -1,22 +1,18 @@
+import { MarketHeading } from './MarketHeading';
 import { useState } from 'react';
 import { BLOOD_CHARS } from '@shared/bloodChars';
 import { BLOOD_MARKET_DEFS, BLOOD_MARKET_EXPANSION_DEFS, type BloodMarketDef, type MarketKind } from '@shared/bloodCards';
 import { CharDetail, CharPortrait } from './CharCard';
 import { useEscClose } from './useOverlayClose';
 
-const KIND_CN: Record<MarketKind, string> = { chip: '芯片', item: '道具', secret: '交易' };
-
 /** 黑市卡面（图鉴用静态渲染：名称/类别/文本/价格/张数） */
 function MarketCardFace({ def }: { def: BloodMarketDef }) {
   return (
-    <div className="market-card codex-card">
-      <div className="mc-head">
-        <b>{def.name}</b>
-        <span className={`mc-kind k-${def.kind}`}>{KIND_CN[def.kind]}</span>
-      </div>
+    <div className="market-card codex-card" data-kind={def.kind}>
+      <MarketHeading name={def.name} kind={def.kind} />
       <div className="mc-text">{def.text}</div>
       <div className="mc-foot">
-        <span className="mc-cost">🩸{def.cost}</span>
+        <span className="mc-cost">售价 {def.cost} 血筹</span>
         <span className="spacer" />
         <span className="hint">×{def.count}{def.expansion ? ' · 拓展' : ''}</span>
       </div>
