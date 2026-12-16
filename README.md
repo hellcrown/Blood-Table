@@ -7,6 +7,8 @@
 
 [在线游玩](https://blood-table.top/rewind/index.html) 或用浏览器打开 [本地游戏](client/public/rewind/index.html)。无需建房或登录。开场先看三年前的出口监控，再拆开姚禾的信。标题页可以开声音或关闭强惊吓。
 
+独立片段 [《灯亮了吗？》](https://blood-table.top/rewind/aftercall.html) 也可以从标题页进入，或直接打开 [本地试玩](client/public/rewind/aftercall.html)。这段试玩不读写正篇存档。
+
 第一次调查时，向左拖到黄色标记，点「放大副驾」，再点「保存截图」。按住「倒带」也能找到第一条线索。「怎么玩」里可以重看开场，「给点提示」会告诉你下一步怎么做。左右方向键微调时间，空格播放或暂停，F 切换工具，S 保存证据，Esc 跳过演出或暂停。看完结局可以重填调查表。进度存在当前浏览器，本地文件、开发地址和线上地址之间不互通。
 
 独立游戏文件在 `client/public/rewind/`，随 Vite 构建复制到 `client/dist/rewind/`。保留整个目录即可离线运行。开场和提示在 `guide.js`，剧情规则在 `case.js`，调查与存档在 `game.js`，证人、调查表与结局在 `dossier.js`，演出和混音在 `footage.js`。更换对白可在安装了对应中文语音的 Windows 电脑上运行 `scripts/rewind-dialogue.ps1`。美术记录见 [单人版画面记录](rulebook/rewind/FULL-ART.md)。
