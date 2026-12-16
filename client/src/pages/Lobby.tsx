@@ -13,6 +13,7 @@ import { ChatModal } from '../components/ChatModal';
 import { SettingsModal } from '../components/SettingsModal';
 import { UpdateNotice } from '../components/UpdateNotice';
 import { hasUnseen, initSeenIfFirstVisit, markSeen } from '../net/version';
+import '../rewind-entry.css';
 
 export function Lobby({ connected, status }: { connected: boolean; status?: ConnStatus }) {
   const [name, setName] = useState(net.loadName());
@@ -256,6 +257,10 @@ export function Lobby({ connected, status }: { connected: boolean; status?: Conn
           </label>
         )}
 
+        <a className="rewind-entry" href="/rewind/index.html">
+          <span><b>◀◀　倒带 · 全员撤离</b>　单人心理恐怖推理</span>
+          <span>进入夜班　›</span>
+        </a>
         <div className="lobby-actions">
           <div className="create-box">
             <div className="box-title">创建房间</div>

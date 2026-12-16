@@ -88,6 +88,7 @@ export default function App() {
           <div className="offline-card">
             <b>{status === 'connecting' ? '正在连接服务器…' : '连接已断开，正在重连…'}</b>
             <span className="hint">连接恢复后会自动回到你的座位与手牌</span>
+            {!view && <a className="btn ghost" href="/rewind/index.html">单人调查 · 倒带</a>}
           </div>
         </div>
       )}

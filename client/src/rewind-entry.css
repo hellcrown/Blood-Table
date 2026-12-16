@@ -1,0 +1,8 @@
+.lobby-card .rewind-entry {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 12px 14px; margin: 0 0 16px;
+  border: 1px solid #56665d; border-radius: 6px; color: #b2c6bb; font-size: 13px;
+  text-decoration: none; background: linear-gradient(105deg, #172726, #0d1414);
+}
+.lobby-card .rewind-entry b { color: #f2d39c; font-size: 16px; }
+.lobby-card .rewind-entry:is(:hover,:focus-visible) { border-color: #f2d39c; }

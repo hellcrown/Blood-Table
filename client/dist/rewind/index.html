@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#080e0e">
+ <title>倒带 · 全员撤离 ｜ 勿停</title>
+ <link rel="stylesheet" href="./station.css">
+</head>
+<body>
+<div id="home" class="cover">
+ <div class="coverInner">
+  <div class="code">勿停　 /　白潮隧道档案　　01</div>
+  <h1>倒带</h1>
+  <h2>全 员 撤 离</h2>
+  <p>三年前，我亲手签下了姐姐的撤离记录。<br>可她一直没有回家。</p>
+  <div class="row" id="start"><button disabled>正在装带…</button></div>
+  <div class="row"><button data-do="sound" class="link sound"></button><button data-do="fear" class="link fear"></button><button data-do="album" class="link">结局档案</button></div>
+  <small id="warning">含突然贴脸、画面干扰和敲击声。可关闭强惊吓。</small>
+  <small id="status" role="status"></small>
+  <a href="/" class="exit">‹　返回血色牌局</a>
+ </div>
+</div>
+<main id="station" hidden>
+ <header>
+  <div class="brand"><b>◀◀</b> 倒带　<span>全员撤离</span></div>
+  <nav><button data-do="archive">档案室</button><button data-do="phone" id="phone">内线</button><button data-do="power">配电与窗</button><button data-do="form">复核单</button><button data-do="menu" aria-label="暂停与设置">暂停</button></nav>
+ </header>
+ <div class="grid">
+  <article>
+   <div class="bar line"><strong id="cam"></strong><small id="reel"></small></div>
+   <div class="screen">
+    <canvas id="film" width="1120" height="630" aria-label="值班监控与录音机"></canvas>
+    <div class="osd" id="state"></div><div class="osd" id="stamp"></div><div class="osd" id="lens"></div>
+    <div id="caption"></div><button data-do="skip" id="skip" hidden>中止　Esc</button>
+   </div>
+   <div class="desk">
+    <div id="tapes" class="controls"></div>
+    <div><div class="line"><small id="left"></small><span id="time"></span><small id="right"></small></div>
+    <input type="range" id="slider" min="0" max="12" step=".05" value="12" aria-label="录像时间轴，向左拖动倒带"></div>
+    <div class="controls keys">
+     <button id="back" title="点按退一秒，长按连续回退">◀◀　倒带</button><button data-do="play" id="play">▶　正放</button>
+     <button data-do="tool" id="tool"></button><button data-do="pin" class="primary" id="pin">固定证物</button>
+    </div>
+    <div id="message" role="status"></div>
+   </div>
+  </article>
+  <aside>
+   <section>
+    <div class="bar line"><strong>路肩雷达</strong><small class="live">●　今夜 · 实时</small></div>
+    <canvas id="radar" width="560" height="350" role="button" tabindex="0" aria-label="点击扫灯"></canvas>
+    <div class="line readout"><span><b id="meters">36.0</b> m</span><small id="gate"></small></div>
+    <div class="row radarKeys"><button data-do="range" id="range"></button><button data-do="beam" data-id="左">左灯</button><button data-do="beam" data-id="右">右灯</button></div>
+   </section>
+   <section class="file">
+    <div class="bar line"><strong>07 席　/　林舟</strong><small id="autosave"></small></div>
+    <div class="brief">
+     <h2 id="heading"></h2><p id="note"></p>
+     <div class="paper" id="paper"></div>
+     <div class="row"><button id="task" class="amber"></button><button data-do="hint">提示</button></div>
+    </div>
+   </section>
+  </aside>
+ </div>
+ <footer><button class="link" data-do="book" id="book"></button><small>← → 逐帧　　空格 播放　　F 切换工具　　S 取证　　Esc 暂停</small></footer>
+</main>
+<dialog id="panel"><div id="sheet"></div></dialog>
+<div class="cover" id="ending" hidden><div class="coverInner" id="epilogue"></div></div>
+<script src="case.js"></script>
+<script src="radio.js"></script>
+<script src="footage.js"></script>
+<script src="game.js"></script>
+<script src="dossier.js"></script>
+</body>
+</html>
