@@ -2,24 +2,41 @@
 // 纯案件规则。时间全部按卷内秒数计算，界面和音频均以此为准。
 const Rewind = (() => {
   const tapes = [
-    { title:'西出口', device:'04 号机', start:68, length:12, tool:'放大副驾', note:'旧单上写着姐姐的名字。确认副驾右手腕带上的号码。' },
-    { title:'检修道', device:'02 号机', start:48, length:16, tool:'放大袖口', note:'检查换乘时的两件衣服。谁把雨衣交给了谁？' },
-    { title:'泵房', device:'B 区分机', start:70, length:14, tool:'滤除泵声', note:'泵声掩盖了分机通话。找出报位的那个人。' },
-    { title:'调度台', device:'双轨磁带', start:80, length:16, tool:'切换声道', note:'分开听两条录音，分别保留原始指令和发令回执。' },
+    { title:'出口监控', start:68, length:12, tool:'放大副驾', note:'看副驾驶伸出窗外的那只手。' },
+    { title:'检修道监控', start:48, length:16, tool:'放大袖口', note:'留意黄雨衣换了主人时，谁的袖子上有补丁。' },
+    { title:'泵房监控', start:70, length:14, tool:'消除杂音', note:'水泵太吵了，试试消除杂音，听清打电话的人是谁。' },
+    { title:'调度录音', start:80, length:16, note:'分别点「值班长」和「7 号桌」，听听他们各自说了什么。' },
   ];
   const files = {
-    cuff:['车窗外的手','A　02:17:12','17 号车副驾伸出右手。黄雨衣下有白绷带，腕带编号 061。','wrist'],
-    slip:['急救站接车单','来信　附件一','姚禾，右腕伤。随车腕带 061，当夜唯一。送医车为养护 17。',''],
-    coat:['雨衣交接','B　02:16:54','贺成喊“林雁”。右袖有斜补丁的养护员把黄雨衣披给伤员，自己留在检修道。','exchange'],
-    pump:['最后的报位','C　02:17:14','带斜补丁的养护员用 B3 固定分机报了姓名。她还在泵房时，17 号车已驶出。','pump'],
-    order:['七号席发令','D　右轨　02:17:31','“车上两人都出来了，搜救组，撤回来。我确认。”搜救组随后确认收到。',''],
-    check:['值班长原话','D　左轨　02:17:25','周岚说“等泵房回话，没问清楚别撤”。只听见最后一个字，会把意思听反。',''],
-    log:['本席操作流水','机房　07 席','当班签领人林舟。02:17:26 合并泵房来电，:28 沿用出勤名单，:31 本席主动发令。','']
+    cuff:['副驾的腕带','出口监控　02:17:12','副驾穿着黄雨衣。右手缠着绷带，腕带上写着 061。','wrist'],
+    slip:['急救站登记单','姚禾寄来的信','姚禾，右手腕受伤，腕带编号 061。送她来的是 17 号车。那晚每个人的编号都不一样。',''],
+    coat:['递雨衣的照片','检修道监控　02:16:54','司机喊了声“林雁”。右袖打着斜补丁的女人把黄雨衣披给了伤员。车开走了，她还站在原地。','exchange'],
+    pump:['泵房的电话','泵房监控　02:17:14','“我是林雁。伤员走了，我还在泵房。”她用的是 B3 泵房的座机，右袖上有块斜补丁。','pump'],
+    order:['叫搜救队回来的录音','7 号桌　02:17:31','“车上两人都出来了。搜救组，撤回来。我确认。”随后搜救队回了句“收到”。',''],
+    check:['值班长的录音','周岚　02:17:25','“等泵房回话，没问清楚别撤！”最后那个“撤”字前面，还有一个“别”。',''],
+    log:['7 号桌的值班记录','当晚的值班记录','林舟整晚都坐在 7 号桌。02:17:26 把泵房电话标为重复来电，两秒后照抄了出发名单，02:17:31 通知搜救队撤回。','']
   };
+  // 取证、操作提示和进度条使用同一组时间与工具，避免刚提示可保存却取不到。
+  const spots={cuff:[0,4,1],coat:[1,6,1],pump:[2,4,1],check:[3,5,1],order:[3,11,2]};
+  const near=(a,b)=>Math.abs(a-b)<=1.001;
+  function lead(g){
+    const missing=k=>!g.evidence.includes(k);
+    if(missing('cuff'))return 'cuff';
+    if(missing('slip'))return 'slip';
+    if(!g.phone)return 'call';
+    return ['coat','pump','log','check','order'].find(missing)||'form'
+  }
+  // 当玩家先去别处调查时，工具提示跟着实际打开的录像走。
+  function target(g){
+    if(g.reel!==3)return ['cuff','coat','pump'][g.reel];
+    if(g.tool[3]===2||(!g.tool[3]&&near(g.pos[3],11)))return 'order';
+    if(g.tool[3]===1||near(g.pos[3],5))return 'check';
+    return g.evidence.includes('order')?'check':'order'
+  }
   const questions=[
-    ['谁坐在副驾？',['林雁','姚禾','周岚'],'姚禾',['cuff','slip'],'把车窗上的编号与送医车辆对一遍。'],
-    ['林雁最后在哪里？',['西出口','检修道','B3 泵房'],'B3 泵房',['coat','pump'],'衣服可以换人。看右袖的补丁，再核对分机。'],
-    ['谁决定撤回搜救组？',['周岚','林舟','贺成'],'林舟',['order','check','log'],'分清两句指令，再去找发令席位的签领人。']
+    ['谁坐在副驾？',['林雁','姚禾','周岚'],'姚禾',['cuff','slip'],'对照副驾的腕带和急救站的登记单。'],
+    ['林雁最后在哪里？',['西出口','检修道','B3 泵房'],'B3 泵房',['coat','pump'],'看看谁把雨衣给了伤员，再听她最后打来的电话。'],
+    ['谁让搜救队撤了？',['周岚','林舟','贺成'],'林舟',['order','check','log'],'两段调度录音都要听。再查查当晚谁坐在 7 号桌。']
   ];
   const names=['照旧','交替','待查','全员登记'];
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -27,7 +44,7 @@ const Rewind = (() => {
     return {version:1,seat:false, reel:0, pos:tapes.map(r=>r.length),distance:36, power:false,
       inbox:false, phone:false,chief:false, compared:false,wrongSide:false,folded:false,
       window:false,knocks:0,lights:[],range:50, scans:0, evidence:[], seen:[],
-      tool:[0,0,0,0], draft:['','',''], pins:[[],[],[]], list:'old', share:false, signed:false,
+      tool:[0,0,0,0], draft:['','',''], pins:[[],[],[]], list:'', share:false, signed:false,
       closure:null,covered:false,leak:false};
   }
   function restore(data){
@@ -60,27 +77,32 @@ const Rewind = (() => {
     g.pos[i]=next;
   }
   function capture(g){
-    const i=g.reel,t=g.pos[i],mode=g.tool[i],near=n=>Math.abs(t-n)<=1.001;
-    if(i===0)return !near(4)?'在 02:17:12 前后检查副驾的右手。':mode?'cuff':'先放大副驾，确认腕带编号。';
-    if(i===1)return !near(6)?'衣服交接发生在 02:16:54 前后。':mode?'coat':'请先放大袖口，辨认斜补丁。';
-    if(i===2)return !near(4)?'报位开始于 02:17:14，前后各一秒可摘录。':mode?'pump':'先滤除泵声，听清固定分机的自报姓名。';
-    if(!g.power)return '先给双轨录音机供电。';
-    if(!mode)return '混音听不清原话。选择左轨或右轨。';
-    return mode===1?(near(5)?'check':'把左轨停在 02:17:25 前后。'):(near(11)?'order':'把右轨停在 02:17:31 前后。');
+    if(g.reel===3&&!g.power)return '先给录音机通电。';
+    const key=target(g), [i,at,mode]=spots[key];
+    if(!near(g.pos[i],at))return '把时间拖到 '+files[key][1].slice(-8)+' 附近再试。';
+    if(g.tool[i]!==mode)return '先点「'+(i===3?(mode===1?'值班长':'7 号桌'):tapes[i].tool)+'」。';
+    return key;
   }
   function valid(g,i){
     const [, ,answer,needed]=questions[i];
     return g.draft[i]===answer&&g.pins[i].length===needed.length&&needed.every(k=>g.evidence.includes(k)&&g.pins[i].includes(k));
   }
-  function result(g){
-    if(!g.seat)return '请完成交接。';
-    if(g.list==='old')return 0;
-    if(!valid(g,0))return questions[0][4];
-    if(g.list==='replace')return 1;
-    if(!valid(g,1))return questions[1][4];
-    if(!g.share)return 2;
-    if(!valid(g,2))return questions[2][4];
-    return g.signed?3:'附交双轨须由当班人林舟实名签字。';
+  function problem(g,i){
+    const required=questions[i][3];
+    if(!g.draft[i])return '还没选答案。';
+    if(g.pins[i].length<required.length)return '还差 '+(required.length-g.pins[i].length)+' 条证据。';
+    return valid(g,i)?'':questions[i][4]
   }
-  return {tapes,files,questions,names,initial,restore,seek,capture,valid,result};
+  function result(g){
+    if(!g.seat)return '请先开始调查。';
+    if(!g.list)return '请先选好名单上要写谁。';
+    if(g.list==='old')return 0;
+    if(!valid(g,0))return '第 1 题　'+problem(g,0);
+    if(g.list==='replace')return 1;
+    if(!valid(g,1))return '第 2 题　'+problem(g,1);
+    if(!g.share)return 2;
+    if(!valid(g,2))return '第 3 题　'+problem(g,2);
+    return g.signed?3:'要交出录音，还得签上你的名字。';
+  }
+  return {tapes,files,questions,names,initial,restore,seek,capture,valid,result,lead,target,spots,near,problem};
 })();

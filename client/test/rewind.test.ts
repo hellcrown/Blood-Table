@@ -54,6 +54,8 @@ describe('倒带 · 全员撤离', () => {
 
   it('必须附对原件，交双轨须署名，关窗也能完成全部结局', () => {
     const g = fresh();
+    expect(typeof rules.result(g)).toBe('string');
+    g.list = 'old';
     expect(rules.result(g)).toBe(0);
     g.list = 'replace';
     g.draft = ['姚禾', 'B3 泵房', '林舟'];
@@ -69,6 +71,49 @@ describe('倒带 · 全员撤离', () => {
     expect(rules.result(g)).toBe(3);
     g.pins[2][0] = 'slip';
     expect(typeof rules.result(g)).toBe('string');
+  });
+
+  it('引导和卡关提示随证据推进，提前获得的材料不用重复调查', () => {
+    const g = fresh();
+    expect(rules.lead(g)).toBe('cuff');
+    g.evidence.push('cuff');
+    expect(rules.lead(g)).toBe('slip');
+    g.evidence.push('slip', 'pump');
+    expect(rules.lead(g)).toBe('call');
+    g.phone = true;
+    expect(rules.lead(g)).toBe('coat');
+    g.evidence.push('coat');
+    expect(rules.lead(g)).toBe('log');
+    g.evidence.push('log', 'order');
+    expect(rules.lead(g)).toBe('check');
+    g.evidence.push('check');
+    expect(rules.lead(rules.restore(g))).toBe('form');
+  });
+
+  it('在每一段提示标出的两秒内都能保存对应证据，换错工具时不能取证', () => {
+    for (const [id, [reel, at, tool]] of Object.entries(rules.spots) as [string, number[]][]) {
+      const g = fresh();
+      g.reel = reel;
+      g.power = true;
+      for (const offset of [-1, 0, 1]) {
+        g.pos[reel] = at + offset;
+        g.tool[reel] = 0;
+        expect(rules.capture(g)).not.toBe(id);
+        g.tool[reel] = tool;
+        expect(rules.capture(g)).toBe(id);
+      }
+      g.pos[reel] = at + 1.05;
+      expect(rules.capture(g)).not.toBe(id);
+    }
+  });
+
+  it('旧存档保留原来的名单和证据，新玩家需要主动选择名单', () => {
+    const g = fresh();
+    expect(rules.restore(g).list).toBe('');
+    const old = rules.restore({ ...g, list: 'old', evidence: ['slip'], closure: 0 });
+    expect(old.evidence).toEqual(['slip']);
+    expect(old.closure).toBe(0);
+    expect(rules.result(old)).toBe(0);
   });
 
   it('损坏的本地记录不会把读头、证物或身份字段带入无效状态', () => {

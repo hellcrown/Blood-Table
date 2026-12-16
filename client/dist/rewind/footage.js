@@ -64,7 +64,7 @@ function rain(time,close=false){
  }
  c.restore()
 }
-// 水珠留在观察窗上。录像暂停时，室外雨线冻结，观察窗的冷凝水仍会流动。
+// 水珠留在窗户上。录像暂停时，室外雨线冻结，窗户的冷凝水仍会流动。
 function beads(now,intensity){
  const r=rand(923);c.save();
  for(let i=0;i<100;i++){
@@ -277,7 +277,7 @@ function cabin(now){
  }
 }
 function attack(now,ms){
- // 三次独立机位切换。黑场后硬切到观察窗，玻璃和镜头按各自的衰减曲线响应撞击。
+ // 三次独立机位切换。黑场后硬切到窗户，玻璃和镜头按各自的衰减曲线响应撞击。
  const delta=ms-3650;
  if(ms<2260){wide(now,ms,ms>860?.68:0);return}
  if(ms<3650){
@@ -327,13 +327,13 @@ function sweep(now){
  if(g.range>=12){
   const gy=-factor*11.65;
   if(!g.power)path('#e6a764',[-82,gy,82,gy],2);
-  label(g.power?'升起':'卷门',-132,gy+6,18,'#efb271');
- }else{path('#f9bf77',[-91,-85,91,-85],2);label('观察窗',-162,-79,17,'#e8b878')}
+  label(g.power?'门开了':'铁门',-132,gy+6,18,'#efb271');
+ }else{path('#f9bf77',[-91,-85,91,-85],2);label('窗户',-162,-79,17,'#e8b878')}
  if(!jam&&d<=g.range){
   const x=factor*d*Math.cos(-1.81),y=factor*d*Math.sin(-1.81);glow(x,y,31+6*Math.sin(now*.005),'#83ffbdab');oval(x,y,7,7,'#b7ffe0')
  }else if(jam){glow(0,0,74,'#ff160080')}
- oval(0,0,7,7,'#d1e8df');label('07 席',-23,29,17,'#afc5bf');c.restore();c=film;
- show('meters',jam||d>g.range?'— —':d.toFixed(1));show('gate',jam?'无回波':d>g.range?'超出量程':now-lightAt<1450?'扫灯开启':d<=1?'观察窗外':d<12?'卷门内侧':g.power?'卷门升起':'西卷门已闭')
+ oval(0,0,7,7,'#d1e8df');label('你',-23,29,17,'#afc5bf');c.restore();c=film;
+ show('meters',jam||d>g.range?'— —':d.toFixed(1));show('gate',jam?'信号中断':d>g.range?'超出范围':now-lightAt<1450?'探照灯已开':d<=1?'就在窗外':d<12?'已越过铁门':g.power?'铁门已打开':'铁门关着')
 }
 
 
@@ -369,7 +369,7 @@ async function speak(id,pan=0,offset=0,delay=0){
     }
    },(id==='memory'?1900:1200)+delay*1000)
   }
- }catch{msg('录音无法播放，可查看字幕和证物原文。')}
+ }catch{msg('放不出声音了。可以看字幕或「我的证据」里的文字。')}
 }
 // 两条音轨中同一只碗落地时的各次撞击。间距和强弱也是波形比对的依据。
 const bowl=[[0,1365,1],[63,2544,.4],[174,1720,.76],[388,2230,.55],[470,1810,.35],[770,3230,.28]];
@@ -389,12 +389,12 @@ function cue(){
   [[4.9,7.1,'贺成　“林雁，上车啊！”','driver',.5],
    [7.7,10,'林雁　“先送她走，别停！”','hurry',-.4],
    [10.2,11.4,'[ 两下拍门声 ]','tap']],
-  [[3.0,7.9,zoom?'B3　“我是林雁。伤员走了，我还在泵房。”':'[ 电泵轰鸣，隐约听到一个名字 ]',zoom?'b3':'pump',-.3],
+  [[3.0,7.9,zoom?'泵房　“我是林雁。伤员走了，我还在泵房。”':'[ 电泵轰鸣，隐约听到一个名字 ]',zoom?'b3':'pump',-.3],
    [8.6,11.2,'[ 话筒撞到水泥墙上 ]']],
   g.tool[3]===1?[[4,8.1,'周岚　“等泵房回话，没问清楚别撤！”','check',-.75]]:
-   g.tool[3]===2?[[10,14.5,'07 席　“车上两人都出来了。搜救组，撤回来。我确认。”','order',.74],
+   g.tool[3]===2?[[10,14.5,'7 号桌　“车上两人都出来了。搜救组，撤回来。我确认。”','order',.74],
    [14.51,16.1,'搜救组　“收到。”','ack',.61]]:
-   [[4,6,'[ 左轨与泵声相互干扰 ]','pump'],[6,7.7,'周岚　“……撤。”','mix'],[10,14.5,'07 席　“……搜救组，撤回来。我确认。”','order',.25]]
+   [[4,6,'[ 有杂音，听不清 ]','pump'],[6,7.7,'周岚　“……撤。”','mix'],[10,14.5,'7 号桌　“……搜救组，撤回来。我确认。”','order',.25]]
  ];
  return lines[g.reel].find(a=>t>=a[0]&&t<a[1])
 }
@@ -422,7 +422,7 @@ function reelB(now){
  c.restore();
  if(t<3.7||t>12.8){
   c.save();fxAlpha(.76);box(0,0,W,H,'#030705');c.restore();
-  label('CH 02   /   帧缺失',405,297,26,'#b9c8ba')
+  label('这几秒没拍到',405,297,26,'#b9c8ba')
  }
  if(t>=10.2&&t<10.85){const phase=(t-10.2)*25;spot(685,311,44+16*Math.sin(phase),40,'#f7e0a74d')}
  if(fear&&Math.abs(t-9)<.14)roll(now,.42);
@@ -441,7 +441,7 @@ function reelC(now){
   c.save();fxAlpha(.38*smooth(9.7,10.8,t)*(1-smooth(12.6,13.6,t)));
   person(113,389,176,4,.3);c.restore()
  }
- if(zoom){spot(956,154,182,208,'#fbb43b48');label('B3   /   线路直出',43,135,24,'#b6eed6')}
+ if(zoom){spot(956,154,182,208,'#fbb43b48');label('B3 泵房　·　已消除杂音',43,135,24,'#b6eed6')}
  if(fear&&Math.abs(t-8.6)<.2)roll(now,.52)
 }
 function mixer(){
@@ -450,7 +450,7 @@ function mixer(){
  for(let i=0;i<2;i++){
   const active=!g.tool[3]||g.tool[3]===i+1,base=194+199*i;
   const color=active?(i?'#fac480':'#83dcb7'):'#324140';
-  label(i?'R   /   07 号席':'L   /   值班长',95,base-74,21,color);
+  label(i?'7 号桌':'值班长 周岚',95,base-74,21,color);
   const r=rand(912+i);
   for(let j=0;j<465;j++){
    const u=j/465*16,signal=i?u>10&&u<15.85:u>4&&u<7.6;
@@ -476,7 +476,9 @@ function paint(now){
   if(fear&&age>1600&&age<1930)roll(now,1.45)
  }else if(scene==='glass'){drawFull('glass')}
  else if(scene==='call'||s<1630||g.reel===0&&!zoom){
-  wide(now,-1,lit);
+  const cursor=t;
+  if(s<1630)t=g.pos[0];
+  wide(now,-1,lit);t=cursor;
   if(d<12&&d>0&&!g.covered){
    const h=460+(12-d)*74;
    person(140,175+h*.92,h,4,g.lights.at(-1)==='右'?0:lit)
