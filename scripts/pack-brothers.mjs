@@ -15,7 +15,7 @@ let css=read('cinema.css').replace(/url\(art\/(\w+)\.webp\)/g,(_,key)=>{
 let page=read('index.html')
   .replace('<link rel="stylesheet" href="cinema.css">',()=>'<style>'+css+'</style>')
   .replace('<a href="/">‹　返回游戏大厅</a>','<span>离线放映</span>')
-  .replace(/<script src="([^"]+)"><\/script>/g,(_,name)=>{
+  .replace(/<script (?:async )?src="([^"]+)"><\/script>/g,(_,name)=>{
     let js=read(name);
     if(name==='story.js')js=js.replace(/function artwork\(key\)[^\n]*/,()=>`const artData=${JSON.stringify(art)};\nfunction artwork(key){return artData[key]}`);
     return '<script>'+js.replaceAll('</script>','<\\/script>')+'</script>';

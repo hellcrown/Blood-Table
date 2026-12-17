@@ -9,7 +9,7 @@
 
 点场景里的圆圈可以自动走到物品前查看。键盘用 A、D 或左右方向键移动，E 或空格查看，Esc 返回或暂停。手机上按住左右箭头走。卡住时可以逐步查看提示，标题页能关掉突脸和声音。四个结局都能回到选择前。游戏进度单独保存在当前浏览器中。
 
-源文件在 `client/public/brothers/`，构建时整目录复制至 `client/dist/brothers/`。运行 `node scripts/pack-brothers.mjs` 可以在 `rulebook` 生成可独立打开的单文件离线版。中文对白已内置，重新生成时需要 Windows 的 Microsoft Kangkang 语音与 PowerShell 7，脚本见 `scripts/brothers-voices.ps1`。
+源文件在 `client/public/brothers/`，构建时整目录复制至 `client/dist/brothers/`。运行 `node scripts/pack-brothers.mjs` 可以在 `rulebook` 生成可独立打开的单文件离线版。中文对白已内置，重新生成时需要 Windows 的 Microsoft Kangkang 语音与 PowerShell 7，运行 `scripts/brothers-voices.ps1` 后可用 `python scripts/compress-brothers.py` 压缩成 MP3（需 lameenc 1.8.1）。
 
 ## 在线游玩（现成服务器）
 

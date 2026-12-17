@@ -48,7 +48,8 @@ const Sound=(()=>{
  }
  function hush(){count++;if(voice){voice.stop();voice=null}}
  async function say(id){
-  hush();if(!id||!on||!ctx||!Voices[id])return;
+  // 先让玩家入场。配音尚未下载完的台词用字幕呈现，不追播过时的对白。
+  hush();if(!id||!on||!ctx||typeof Voices==='undefined'||!Voices[id])return;
   const seq=count;
   try{
    const clip=await ctx.decodeAudioData(Uint8Array.from(atob(Voices[id]),c=>c.charCodeAt(0)).buffer);

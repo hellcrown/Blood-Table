@@ -16,13 +16,15 @@ p{margin:12px 0;line-height:1.85;color:#d9cfc0}
 h1,h2,h3,p{overflow-wrap:anywhere}
 h2,h3{font-family:var(--song);color:#f5dbb0}
 #home{position:relative;isolation:isolate;display:flex;flex-direction:column;background:#08080a}
-.marquee{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:min(110vw,181dvh);aspect-ratio:1672/941;background:url(art/hall.webp) center/100% 100%;z-index:-2;container-type:inline-size}
+.marquee{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:min(110vw,181dvh);aspect-ratio:1672/941;z-index:-2;container-type:inline-size}
 .marquee:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#06070980,transparent 14%,transparent 65%,#08080ae6 97%),linear-gradient(90deg,#08080a,transparent 18% 83%,#08080a)}
 .poster{position:absolute;left:28.2%;top:11.6%;width:52.8%;height:41%;color:#1b1817;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--song);mix-blend-mode:multiply;animation:lamp 6s ease-in-out infinite}
 .poster>span{font:bold 1.03cqw/1.3 var(--song);letter-spacing:.4em;border-bottom:1px solid #27190975;padding:0 0 .38em .4em}
 .poster h1{position:relative;font:bold 10cqw/.99 "STKaiti","KaiTi",var(--song);margin:.61cqw 0 .7cqw;letter-spacing:.11em;text-shadow:1px 0 #4d211f,-.5px 1px #242122;transform:rotate(-2deg)}
 .poster em{display:block;position:absolute;left:100%;top:17%;background:#9b241d;color:#f2d4bc;border:2px double #ffebd0;outline:1px solid #ad291f;font:bold 1.54cqw/1.08 var(--song);width:2.1cqw;padding:.2cqw;transform:rotate(6deg);text-shadow:none}
 .poster p{color:#211a15;text-align:center;font-size:1.32cqw;font-weight:600;letter-spacing:.12em;line-height:1.57;margin:0}
+/* 背景下载时，先让片名和开场白清晰可读。 */
+.marquee{background-image:url(art/hall.webp),linear-gradient(#97a4a1,#cfcebd);background-size:100% 100%,52.8% 41%;background-position:center,59.75% 19.65%;background-repeat:no-repeat}
 @keyframes lamp{0%,28%,32%,100%{opacity:.97}29%,79%{opacity:.84}31%{opacity:.93}}
 header,footer,#controls{display:flex;align-items:center;justify-content:space-between;padding:12px clamp(18px,3.3vw,70px);z-index:2}
 header{background:linear-gradient(#0a0a0ad9,transparent)}

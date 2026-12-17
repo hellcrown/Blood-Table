@@ -475,4 +475,8 @@ pop.addEventListener('click',e=>{
  if(e.target===pop){const r=pop.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)back()}
 });
 homeUI();
-for(const k of ['booth','back','door','photo','face','lost','dawn']){const image=new Image();image.src=artwork(k)}
+for(const k of ['photo','booth','door','face','back','lost','dawn']){
+ const image=new Image();
+ image.fetchPriority=['photo','booth','door'].includes(k)?'auto':'low';
+ image.src=artwork(k)
+}
