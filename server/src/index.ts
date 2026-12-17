@@ -247,6 +247,13 @@ const MIME: Record<string, string> = {
 };
 
 function serveStatic(pathname: string, res: http.ServerResponse): void {
+  // 旧书签和目录入口都指向同一页，确保相对路径加载的是新游戏的资源。
+  if (/^\/(?:rewind|drive)(?:\/(?:index\.html|aftercall\.html)?)?$/.test(pathname) ||
+      pathname === '/brothers' || pathname === '/brothers/') {
+    res.writeHead(302, { Location: '/brothers/index.html', 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
   const root = CLIENT_DIST;
   const rel = pathname === '/' ? '/index.html' : pathname;
   const filePath0 = path.normalize(path.join(root, rel));
@@ -261,7 +268,7 @@ function serveStatic(pathname: string, res: http.ServerResponse): void {
     // 带内容哈希的静态资源不做 SPA 回退：缺失就是缺失。
     // 否则 /assets/<已删除的旧哈希>.js 会返回 200 + index.html，而 nginx 给 /assets/ 加了
     // 「一年 immutable」——旧页面会把 HTML 当 JS 执行（MIME 报错白屏），错误响应还会被缓存一年。
-    if (rel.startsWith('/assets/')) {
+    if (rel.startsWith('/assets/') || rel.startsWith('/rewind/') || rel.startsWith('/brothers/')) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not Found');
       return;

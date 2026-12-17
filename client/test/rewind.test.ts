@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 // 发布页为支持 file:// 使用普通脚本。直接运行同一份无 DOM 的规则。
-const source = readFileSync(new URL('../public/rewind/case.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../archive/rewind/case.js', import.meta.url), 'utf8');
 const rules = Function(source + '\nreturn Rewind')();
 const fresh = () => ({ ...rules.initial(), seat: true });
 

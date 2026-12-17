@@ -1,6 +1,6 @@
 # 《倒带》后半程，什么时候该帮玩家一把？
 
-[先玩独立片段《灯亮了吗？》](../client/public/rewind/aftercall.html)　·　下文有剧透。试玩单独运行，不读写正篇存档。
+[先玩独立片段《灯亮了吗？》](../client/archive/rewind/aftercall.html)　·　下文有剧透。试玩单独运行，不读写正篇存档。
 
 ## 三个值得借鉴的细节
 

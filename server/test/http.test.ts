@@ -51,6 +51,18 @@ afterAll(() => {
 });
 
 describe('批次 C · HTTP 接入层', () => {
+  it('单人密室沿用旧书签，旧游戏资源不再对外提供', async () => {
+    for (const path of ['/rewind', '/rewind/', '/rewind/index.html', '/rewind/aftercall.html', '/drive/', '/brothers/']) {
+      const r = await fetchWithTimeout(path, { redirect: 'manual' });
+      expect(r.status).toBe(302);
+      expect(r.headers.get('location')).toBe('/brothers/index.html');
+    }
+    const game = await fetchWithTimeout('/brothers/index.html');
+    expect(game.status).toBe(200);
+    expect(await game.text()).toContain('兄弟 · 散场以后');
+    expect((await fetchWithTimeout('/rewind/game.js')).status).toBe(404);
+  });
+
   it('GET /api/version 返回 JSON', async () => {
     const r = await fetchWithTimeout('/api/version');
     expect(r.status).toBe(200);

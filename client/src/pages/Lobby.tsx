@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadLastRoom, net, type ConnStatus } from '../net/socket';
-import { isKeyboardPC } from '../device';
 import type { PublicRoomInfo } from '@shared/protocol';
 import { AdminPanel } from '../components/AdminPanel';
 import { AuthPanel } from '../components/AuthPanel';
@@ -13,7 +12,7 @@ import { ChatModal } from '../components/ChatModal';
 import { SettingsModal } from '../components/SettingsModal';
 import { UpdateNotice } from '../components/UpdateNotice';
 import { hasUnseen, initSeenIfFirstVisit, markSeen } from '../net/version';
-import '../rewind-entry.css';
+import '../brothers-entry.css';
 
 export function Lobby({ connected, status }: { connected: boolean; status?: ConnStatus }) {
   const [name, setName] = useState(net.loadName());
@@ -23,7 +22,7 @@ export function Lobby({ connected, status }: { connected: boolean; status?: Conn
   const [publicRooms, setPublicRooms] = useState<PublicRoomInfo[] | null>(null);
   const [code, setCode] = useState('');
   const [maxPlayers, setMaxPlayers] = useState(2);
-  const [mode, setMode] = useState<'blood' | 'classic' | 'mines' | 'tactics' | 'converge' | 'draw' | 'drive'>('blood');
+  const [mode, setMode] = useState<'blood' | 'classic' | 'mines' | 'tactics' | 'converge' | 'draw'>('blood');
   const [createPw, setCreatePw] = useState('');
   const [joinPw, setJoinPw] = useState('');
   const [pwForCode, setPwForCode] = useState<string | null>(null);
@@ -66,7 +65,7 @@ export function Lobby({ connected, status }: { connected: boolean; status?: Conn
     const fetchList = (): void => {
       if (net.status === 'open') net.send({ t: 'listRooms' });
     };
-    const off = net.onRoomList(setPublicRooms);
+    const off = net.onRoomList((rooms) => setPublicRooms(rooms.filter((room) => room.mode !== 'drive')));
     if (connected) fetchList();
     const timer = connected ? window.setInterval(fetchList, 10_000) : null;
     return () => {
@@ -257,9 +256,9 @@ export function Lobby({ connected, status }: { connected: boolean; status?: Conn
           </label>
         )}
 
-        <a className="rewind-entry" href="/rewind/index.html">
-          <span><b>◀◀　倒带 · 全员撤离</b>　单人心理恐怖推理</span>
-          <span>进入夜班　›</span>
+        <a className="brothers-entry" href="/brothers/index.html">
+          <span><b>兄弟 · 散场以后</b>单人横版密室逃脱</span>
+          <span className="admit">检票入场　›</span>
         </a>
         <div className="lobby-actions">
           <div className="create-box">
@@ -267,7 +266,7 @@ export function Lobby({ connected, status }: { connected: boolean; status?: Conn
             <div className="row">
               <select
                 value={mode}
-                onChange={(e) => setMode(e.target.value as 'blood' | 'classic' | 'mines' | 'tactics' | 'converge' | 'draw' | 'drive')}
+                onChange={(e) => setMode(e.target.value as 'blood' | 'classic' | 'mines' | 'tactics' | 'converge' | 'draw')}
               >
                 <option value="blood">血色牌局（卡片对决）</option>
                 <option value="classic">经典德州扑克</option>
@@ -275,9 +274,6 @@ export function Lobby({ connected, status }: { connected: boolean; status?: Conn
                 <option value="tactics">血色猎场</option>
                 <option value="converge">心有灵犀（双人对词）</option>
                 <option value="draw">你画我猜（2-4 人）</option>
-                <option value="drive" disabled={!isKeyboardPC()}>
-                  勿停（真 3D 合作夜路逃亡）{isKeyboardPC() ? '' : ' · 仅电脑'}
-                </option>
               </select>
             </div>
             <div className="row" style={{ marginTop: 10 }}>
@@ -294,8 +290,6 @@ export function Lobby({ connected, status }: { connected: boolean; status?: Conn
                 <span className="hint" style={{ alignSelf: 'center' }}>1~2 人竞速（各自独立棋盘）</span>
               ) : mode === 'converge' ? (
                 <span className="hint" style={{ alignSelf: 'center' }}>2 人对局（另有观战位）</span>
-              ) : mode === 'drive' ? (
-                <span className="hint" style={{ alignSelf: 'center' }}>1~4 人共乘一辆车 · 仅电脑（键盘 + 鼠标）</span>
               ) : (
                 <select value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))}>
                   <option value={2}>2 人局</option>
@@ -391,7 +385,7 @@ export function Lobby({ connected, status }: { connected: boolean; status?: Conn
                     }
                   >
                     <b className="room-code">{r.code}</b>
-                    <span className="room-mode">{r.mode === 'blood' ? '血色牌局' : r.mode === 'mines' ? '扫雷竞速' : r.mode === 'tactics' ? '血色猎场' : r.mode === 'converge' ? '心有灵犀' : r.mode === 'draw' ? '你画我猜' : r.mode === 'drive' ? '勿停' : '经典德扑'}</span>
+                    <span className="room-mode">{r.mode === 'blood' ? '血色牌局' : r.mode === 'mines' ? '扫雷竞速' : r.mode === 'tactics' ? '血色猎场' : r.mode === 'converge' ? '心有灵犀' : r.mode === 'draw' ? '你画我猜' : '经典德扑'}</span>
                     <span className={`tag room-st ${status.cls}`}>{status.label}</span>
                     <span className="room-players">
                       {r.players}/{r.maxPlayers} 人

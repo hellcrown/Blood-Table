@@ -55,6 +55,7 @@ describe('App · 断线遮罩（1.5s 延迟）', () => {
     });
     expect(document.querySelector('.offline-veil')).not.toBeNull();
     expect(document.querySelector('.offline-card')!.textContent).toContain('正在连接服务器…');
+    expect(document.querySelector('.offline-card a')).toHaveAttribute('href', '/brothers/index.html');
   });
 
   it('断开后遮罩延迟出现：800ms 触发重连会使计时器重启，再等满 1.5s 才遮罩', async () => {

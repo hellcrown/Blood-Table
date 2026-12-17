@@ -56,6 +56,14 @@ describe('App · 连接横幅与错误 toast', () => {
     return { net, App };
   }
 
+  it('单人入口指向兄弟，已下架的游戏不再出现在大厅', async () => {
+    const { App } = await freshApp();
+    render(<App />);
+    expect(screen.getByRole('link', { name: /兄弟 · 散场以后/ })).toHaveAttribute('href', '/brothers/index.html');
+    expect(screen.queryByRole('option', { name: /勿停/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /倒带/ })).toBeNull();
+  });
+
   it('连接中显示「连接服务器中…」；被顶号（4000）后显示接管提示而非「正在重连」', async () => {
     const { net, App } = await freshApp();
     render(<App />);

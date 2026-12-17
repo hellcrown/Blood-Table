@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灯亮了吗？ · 倒带</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--mute:#a4bab3;--light:#e5e7dc;--warm:#f0bb76;--mint:#8edbc0;--border:#36423e}
+body{margin:0;color:var(--light);font:16px/1.7 "Microsoft Yahei",sans-serif;background:radial-gradient(ellipse at 32% 18%,#1d2926 0%,#090f0f 65%);min-height:100svh;display:grid;place-items:center}
+main{width:min(1270px,95vw);margin:24px auto}
+header,.line,footer,.actions,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:18px}
+header strong{font:700 30px SimSun,serif;letter-spacing:.15em}
+header i{color:#d77350;font:18px Consolas}
+header span{font-size:16px;letter-spacing:.12em;color:#bdd0c4}
+button{cursor:pointer;font:inherit;font-size:15px;line-height:1.45;color:#deece4;padding:11px 16px;border-radius:4px;border:1px solid #556660;background:linear-gradient(#2a3834,#1e2927)}
+button:focus-visible,input:focus-visible{outline:2px solid #ffc87b;outline-offset:3px}
+button:hover:not(:disabled){border-color:var(--mint);color:#fff;background:#223e36}
+button:disabled{cursor:wait;opacity:.66}
+button.go{font-weight:700;background:linear-gradient(#f5ce91,#da9f58);border-color:#efbc7a;color:#1a140c}
+button.go:hover:not(:disabled){background:#f9d59f;color:#1a140c}
+button.soft{background:none;color:#bbcec6;border-color:transparent;padding:6px}
+button.soft:hover:not(:disabled){background:none;border-color:transparent;color:var(--warm)}
+.layout{display:grid;grid-template-columns:minmax(0,2.13fr) minmax(322px,1fr);gap:16px}
+.monitor,.desk{background:linear-gradient(110deg,#1a2524,#111817);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.monitor{align-self:start}
+.line{padding:11px 16px;font-size:14px;color:#c2d7cd}
+.live{color:var(--mint)}
+.scene{position:relative;background:#030608}
+canvas{display:block;width:100%}
+.scene:after{content:"";pointer-events:none;position:absolute;inset:0;box-shadow:inset 0 0 48px #01040488;background:repeating-linear-gradient(0deg,#00101111 0px 1px,transparent 1px 4px)}
+#time,#channel{position:absolute;top:5%;right:4%;letter-spacing:.09em;font:bold 18px Consolas,monospace;text-shadow:2px 2px 4px black;color:#c6dbd6}
+#channel{right:auto;left:4%}
+#subtitle{position:absolute;bottom:7%;left:4%;right:4%;font-size:clamp(16px,1.52vw,23px);text-align:center;text-shadow:0 1px 6px #000,0 2px 2px #000}
+#subtitle:not(:empty){background:#020705bc;padding:5px}
+#message{padding:12px 16px;min-height:52px;font-size:15px;color:#d5e1d8}
+.desk{padding:clamp(18px,2vw,28px);display:flex;flex-direction:column;border-top:2px solid #b28450;gap:12px}
+small,footer{font-size:14px;color:var(--mute)}
+#phase{color:var(--warm);letter-spacing:.1em}
+h1,h2,p{margin:0}
+h1{font:700 clamp(23px,2vw,30px)/1.4 SimSun,serif;letter-spacing:.04em}
+#note{color:#d2ddd4;font-size:16px;min-height:3.4em}
+#switches{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#switches button{padding:12px 4px}
+#switches button:before{content:"";display:inline-block;background:#0a1311;width:7px;height:7px;margin:2px 8px 2px 0;border-radius:50%;outline:1px solid #5c6b66}
+#switches button.on{opacity:1;border-color:var(--warm)}
+#switches button.on:before{background:#ffd18d;box-shadow:0 0 10px #ffa936}
+#log{display:grid;gap:6px}
+#log button{text-align:left;font-size:15px}#log button.checked{opacity:.6}#log div{background:#0b1413;border-left:2px solid #91ab9c;padding:7px 10px;font-size:14px;line-height:1.65}
+#log b{color:var(--mint);font-weight:400;margin-right:9px}
+#log small{font:13px Consolas;color:var(--mute)}
+#log .found{border-color:var(--warm);color:#ffdc9e}
+#actions{display:grid;gap:8px;margin-top:auto}
+#actions button{text-align:center}
+#assist{font-size:14px;color:#f3c286}
+#hint{align-self:flex-start;font-size:14px;text-decoration:underline;text-underline-offset:4px;padding:0}
+footer{margin-top:12px;flex-wrap:wrap}
+#finish{color:var(--mint)}
+dialog{width:min(690px,94vw);padding:22px;background:#101c1c;border:1px solid #50605b;color:var(--light);border-radius:7px}
+dialog::backdrop{background:#020605df}
+dialog .line{padding:0;margin-bottom:12px}
+dialog p{font-size:15px}
+#chart{margin:12px 0 6px}
+input{width:100%;height:30px;margin:0;accent-color:var(--warm)}
+#report{min-height:3.4em;margin:12px 0;color:var(--warm)}
+.actions{flex-wrap:wrap;gap:8px}
+.actions>*{flex:1;white-space:nowrap}
+#volume:empty{display:none}
+@media(max-width:870px){
+ body{display:block}.layout{grid-template-columns:1fr;gap:9px}
+ main{width:min(96vw,690px);margin:12px auto}
+ header{margin:0 6px 12px}header strong{font-size:23px}header span{font-size:14px}
+ button.soft{font-size:14px}
+ .line{padding:7px 12px}
+ .desk{padding:15px;gap:9px}
+ #note{min-height:0;font-size:15px}
+ #message{padding:8px 12px;font-size:14px;min-height:0}
+ #channel,#time{font-size:13px}
+ .toolbar{gap:2px}
+ dialog{padding:15px}.actions button{padding:9px}
+ footer{margin:10px 5px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+ <header><div><strong><i>◀◀</i> 倒带</strong>　<span>灯亮了吗？</span></div><div class="toolbar"><button class="soft" id="volume"></button><button id="reset" class="soft">重来</button></div></header>
+ <div class="layout">
+  <section class="monitor">
+   <div class="line"><span id="location">白潮隧道　·　西出口</span><span class="live">● 今晚　实时监控</span></div>
+   <div class="scene">
+    <canvas id="film" width="1120" height="630" aria-label="左侧是检修道，右侧是车道"></canvas>
+    <span id="channel">CAM 04</span><span id="time"></span><div id="subtitle" aria-live="polite"></div>
+   </div>
+   <div id="message" role="status">正在连接监控…</div>
+  </section>
+  <section class="desk">
+   <small id="phase"></small>
+   <h1 id="title">值班室的电话响了。</h1>
+   <p id="note">我是林舟。我姐林雁三年前进了这条隧道，后来就失踪了。</p>
+   <div id="switches" hidden><button id="walk">检修道灯</button><button id="road">车道灯</button></div>
+   <div id="log"></div>
+   <button id="hint" class="soft" hidden>给点提示</button>
+   <div id="assist" role="status" hidden></div>
+   <div id="actions"></div>
+  </section>
+ </div>
+ <footer><span><a href="./index.html" style="color:var(--warm)">‹ 返回《全员撤离》</a>　·　独立试玩，不影响正篇存档</span><span id="finish">有敲击声和近距离人影</span></footer>
+</main>
+<dialog id="lab" aria-labelledby="compareTitle">
+ <div class="line"><h2 id="compareTitle">两次回话</h2><button id="closeLab" class="soft">回到监控　×</button></div>
+ <p>从开灯到她说话，两次隔的时间不一样。拖动滑块对齐开头，再看看后面。点播放会开启声音。</p>
+ <canvas id="chart" width="820" height="244" aria-label="检修道灯和车道灯亮起后录下的两段回话"></canvas>
+ <label for="offset">移动第二段　<output id="value"></output></label>
+ <input type="range" min="-1250" max="1250" value="0" step="25" id="offset">
+ <div class="actions"><button id="listenA">播放第一段</button><button id="listenB">播放第二段</button><button id="match" class="go">对比</button></div>
+ <p id="report" role="status">关着声音也能看波形。两排尖峰越接近，声音就越像。</p>
+</dialog>
+<canvas id="radar" hidden></canvas>
+<script src="./aftercall-audio.js"></script>
+<script src="./footage.js"></script>
+<script src="./aftercall.js"></script>
+</body>
+</html>

@@ -537,6 +537,8 @@ export class RoomManager {
   private dispatch(ws: WebSocket, msg: C2S): void {
     switch (msg.t) {
       case 'create':
+        // 下架后，已打开的旧大厅仍可能发送建房请求。先拒绝，保留玩家原来的房间。
+        if (msg.mode === 'drive') throw new GameError('BAD_MSG', '《勿停》已下架，请刷新大厅选择其他游戏。');
         this.handleCreate(ws, msg);
         return;
       case 'join':
@@ -3340,7 +3342,7 @@ export class RoomManager {
   listPublicRooms(): PublicRoomInfo[] {
     const out: PublicRoomInfo[] = [];
     for (const room of this.rooms.values()) {
-      if (room.password) continue;
+      if (room.password || room.mode === 'drive') continue;
       const g = room.game;
       const phase = g && 'phase' in g ? String(g.phase) : 'waiting';
       out.push({

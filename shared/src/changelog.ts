@@ -22,6 +22,16 @@ export interface ChangelogEntry extends ChangelogRef {
 /** 更新日志数组（约定：CHANGELOG[0] 恒为最新；下方 LATEST 即其首项） */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-17',
+    title: '单人密室《兄弟 · 散场以后》',
+    items: [
+      '七年前，哥哥把你锁在放映室，自己却失踪了。电影院明天就拆，今晚你收到了一张他寄来的电影票。',
+      '在大厅点「检票入场」就能玩。点画面里的圆圈走过去调查，卡住时可以逐步查看提示。',
+      '共有四个结局，看完可以回到选择前。标题页能关闭强惊吓。',
+      '《勿停》和《倒带》已下架。',
+    ],
+  },
+  {
     date: '2026-12-16',
     title: '单人心理恐怖推理《倒带 · 全员撤离》',
     items: [

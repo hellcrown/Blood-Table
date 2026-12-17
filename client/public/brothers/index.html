@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100e0c">
+<title>兄弟 · 散场以后 | 单人横版密室逃脱</title>
+<link rel="stylesheet" href="cinema.css">
+</head>
+<body>
+<main>
+<section id="home">
+  <div class="marquee">
+    <div class="poster"><span>金星电影院　·　最后一场</span>
+    <h1>兄弟<em>散场以后</em></h1>
+    <p>我哥失踪七年了。<br>昨晚，他寄来一张电影票。</p></div>
+  </div>
+  <header><strong><i class="reel"></i> 单人密室逃脱</strong><div id="options"></div></header>
+  <div class="tickets"><div id="start"></div>
+    <div id="links"></div><small id="notice"></small>
+  </div>
+  <footer><a href="/">‹　返回游戏大厅</a><span>金星电影院　/　1999.07.14</span></footer>
+</section>
+<section id="play" hidden>
+<header><strong><i class="reel"></i> <span id="place"></span></strong><nav id="nav"></nav></header>
+<div id="stage" tabindex="0" role="group" aria-label="左右走动，点场景里的圆圈查看">
+  <div id="world">
+    <img id="room" draggable="false" alt="">
+    <canvas id="light" width="1600" height="900"></canvas>
+    <div id="points"></div>
+  </div>
+  <div id="goal"></div><div id="line" role="status"></div>
+</div>
+<div id="controls">
+  <div class="walk"><button id="left" aria-label="向左走">‹</button><button id="right" aria-label="向右走">›</button></div>
+  <p id="advice">点圆圈，自动走过去查看　·　也可用方向键移动，按 E 查看</p>
+  <button id="use" class="gold" data-act="use">查看</button>
+</div>
+</section>
+<div id="movie" hidden>
+  <div id="still"></div><div class="noise"></div>
+  <button id="skip" data-act="skip">跳过　››</button>
+  <div id="sub" aria-live="polite"></div>
+  <button id="advance" data-act="next">继续　›</button>
+</div>
+<div id="shock" hidden aria-hidden="true"></div>
+<dialog id="pop" aria-labelledby="heading"><div id="inside"></div></dialog>
+</main>
+<script src="story.js"></script>
+<script src="voices.js"></script>
+<script src="sound.js"></script>
+<script src="walk.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

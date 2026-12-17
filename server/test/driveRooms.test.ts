@@ -42,6 +42,22 @@ function mkWs(ip: string): FakeWs {
 }
 
 const NAMES = ['甲', '乙', '丙', '丁'];
+
+it('旧版大厅请求创建已下架的勿停时保留原房间，不会误建经典德扑房', async () => {
+  const { RoomManager } = await import('../src/rooms');
+  const mgr = new RoomManager();
+  const ws = mkWs('9.9.2.1');
+  const create = (mode: string) => (mgr as unknown as Handlers).onMessage(
+    ws, Buffer.from(JSON.stringify({ t: 'create', name: '甲', maxPlayers: 2, mode })),
+  );
+  create('classic');
+  const before = mgr.listPublicRooms();
+  expect(before).toHaveLength(1);
+  create('drive');
+  expect(ws.inbox.at(-1)).toMatchObject({ t: 'error', msg: expect.stringContaining('已下架') });
+  expect(mgr.roomCount()).toBe(1);
+  expect(mgr.listPublicRooms()).toEqual(before);
+});
 let cleanupDir: string | null = null;
 
 afterEach(() => {

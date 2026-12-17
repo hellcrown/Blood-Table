@@ -1,0 +1,22 @@
+.lobby-card .brothers-entry {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 0 16px; padding: 14px 18px;
+  background: linear-gradient(90deg, #120d0df5, #170e0cc4 43%, #0a0a080a 76%, #150b09b5),
+    url('/brothers/art/hall.webp') center 62% / cover;
+  border: 1px solid #8e6a46; border-radius: 7px; text-decoration: none;
+  color: #e1cfb4; font-size: 13px; line-height: 1.6;
+}
+.brothers-entry b {
+  display: block; font: bold 20px/1.5 'Songti SC', SimSun, serif;
+  color: #ffe2b1; letter-spacing: .08em;
+}
+.brothers-entry .admit {
+  padding: 6px 14px; background: #eaca91; color: #341c11;
+  white-space: nowrap; border: 1px dashed #8c5e34; outline: 2px solid #eaca91;
+}
+.lobby-card .brothers-entry:is(:hover,:focus-visible) { border-color: #ffe0a3; }
+@media (max-width: 520px) {
+  .lobby-card .brothers-entry { padding: 10px; font-size: 12px; }
+  .brothers-entry b { font-size: 16px; letter-spacing: 0; }
+  .brothers-entry .admit { padding: 5px 8px; }
+}
