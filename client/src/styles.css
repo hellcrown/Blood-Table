@@ -5732,3 +5732,36 @@ body {
   .table-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .table-pos, .table-center-x { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* ---------- 咒术师取回：换牌阶段结束时的选择框 ---------- */
+/* 角色牌下的【5】放大展示（牌面是矢量，整张按比例缩放），点选任意几张置入手牌 */
+.curse-take-panel {
+  width: min(520px, calc(100% - 16px));
+}
+
+.curse-take-desc {
+  margin: 0 0 4px;
+  text-align: center;
+}
+
+.curse-take-cards {
+  justify-content: center;
+  /* 行距留够：牌角的芯片角标上探 7px，行距太小时第二行的角标会压到上一行牌底 */
+  gap: 14px 8px;
+  min-height: 0;
+  padding: 16px 0 12px;
+}
+
+.curse-take-cards .pcard.lg {
+  width: 96px;
+  height: 134px;
+}
+
+.curse-take-actions {
+  justify-content: center;
+}
+
+.curse-take-timer {
+  margin: 12px 0 0;
+  text-align: center;
+}

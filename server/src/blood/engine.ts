@@ -176,6 +176,7 @@ export function createBloodGame(
       claimedWin: false,
       princessDark: true,
       curseStash: [],
+      curseAsked: false,
       undertakerStash: [],
       undertakerUsed: false,
       dogUsed: false,
@@ -621,6 +622,7 @@ export function startDrawPhase(gs: BloodState, now: number): void {
     p.baristaPending = false;
     p.agentUsed = false;
     p.swapEndPrompted = false;
+    p.curseAsked = false;
   }
   const preDraw: { seat: string; kind: 'detectivePick' | 'facelessPick' }[] = [];
   for (const p of gs.players) {
@@ -939,14 +941,12 @@ function afterSwapEnded(gs: BloodState, p: BPlayer, now: number): void {
   // 在「全部非捣蛋鬼 swapDone」后放行；额外换牌（将军/赌神）的再次结束不改变标记。
   const imp = gs.players.find((x) => x.charId === 'imp');
   if (imp && p.id !== imp.id) gs.impTurns = 1;
-  // 换牌结束的互动技能入队（每回合一次，额外换牌后的再次结束不重复触发）
+  // 换牌结束的互动技能入队（每回合一次，额外换牌后的再次结束不重复触发）。
+  // 咒术师的取回不在这里：卡面是「【换牌阶段】结束时」，而结束换牌之后仍可藏牌，
+  // 所以统一放到全员结束换牌之后再安排（见 queueCurseTake），那时才藏的【5】才不会漏掉
   const ch = effChar(p);
   if (!p.swapEndPrompted) {
     let pushed = false;
-    if (ch === 'curse' && p.curseStash.length > 0) {
-      gs.swapEndQueue.push({ seat: p.id, kind: 'curseTake' });
-      pushed = true;
-    }
     if (ch === 'godOfGambling') {
       gs.swapEndQueue.push({ seat: p.id, kind: 'godPeek' });
       pushed = true;
@@ -990,14 +990,37 @@ function impId(gs: BloodState): string | null {
   return gs.players.find((x) => x.charId === 'imp')?.id ?? null;
 }
 
+/** 弹出换牌结束互动队列的下一项（队列空则返回 false） */
+function popSwapEndQueue(gs: BloodState, now: number): boolean {
+  if (gs.swapEndQueue.length === 0) return false;
+  const next = gs.swapEndQueue.shift()!;
+  gs.secretPending = { seat: next.seat, kind: next.kind };
+  gs.deadline = now + BLOOD_TURN_MS;
+  return true;
+}
+
+/**
+ * 换牌阶段收尾：为角色牌下有藏牌的咒术师各安排一次取回（每人每回合一次）。
+ *
+ * 放在全员结束换牌之后，而不是各自结束换牌的那一刻——卡面是「【换牌阶段】结束时」，
+ * 且结束换牌之后仍可藏牌（bCurseHide）：那时才藏入的【5】也必须拿到这次机会，
+ * 否则会整回合留在角色牌下、要到下个回合才问。取回一结束就离开换牌阶段，
+ * 也就没有「取回之后又藏、藏了却没机会取回」的窗口。
+ */
+function queueCurseTake(gs: BloodState): boolean {
+  let queued = false;
+  for (const p of gs.players) {
+    if (p.curseAsked || p.curseStash.length === 0 || effChar(p) !== 'curse') continue;
+    gs.swapEndQueue.push({ seat: p.id, kind: 'curseTake' });
+    p.curseAsked = true;
+    queued = true;
+  }
+  return queued;
+}
+
 function checkSwapEnd(gs: BloodState, now: number): void {
   if (gs.secretPending) return;
-  if (gs.swapEndQueue.length > 0) {
-    const next = gs.swapEndQueue.shift()!;
-    gs.secretPending = { seat: next.seat, kind: next.kind };
-    gs.deadline = now + BLOOD_TURN_MS;
-    return;
-  }
+  if (popSwapEndQueue(gs, now)) return;
   // 捣蛋鬼回合：等全部非捣蛋鬼玩家 swapDone 才开始（FAQ 角色 22 答案 2：
   // 「等其他玩家全部结束换牌阶段后」——不是每个对手结束各触发一轮）
   const impP = gs.players.find((x) => x.charId === 'imp');
@@ -1006,6 +1029,11 @@ function checkSwapEnd(gs: BloodState, now: number): void {
     return;
   }
   if (!allDone(gs, (p) => p.swapDone)) return;
+  // 换牌阶段收尾：咒术师取回角色牌下的【5】（捣蛋鬼小回合也已结束）
+  if (queueCurseTake(gs)) {
+    popSwapEndQueue(gs, now);
+    return;
+  }
   for (const p of gs.players) {
     if (p.swapLeft > 0) {
       if (p.extraSwapProtected) {
@@ -4878,6 +4906,12 @@ export function bCurseHide(gs: BloodState, playerId: string, cardId: string, now
   const p = gs.players.find((x) => x.id === playerId)!;
   if (effChar(p) !== 'curse') throw new BloodError('BAD_PHASE', '你不是咒术师');
   // 卡面「【换牌阶段】可随时」：换牌次数用尽/被投毒归零（swapDone 自动置位）后仍在本阶段内，可继续藏
+  // 本回合的取回已经问过、且自己的取回不在挂起或排队中：不能再藏——此时藏了这一回合已没有取回机会。
+  // 正常对局走不到这里（取回一结束就离开换牌阶段），只在同局两位咒术师轮流取回的间隙可能触发
+  const takeLive =
+    (gs.secretPending?.kind === 'curseTake' && gs.secretPending.seat === p.id) ||
+    gs.swapEndQueue.some((q) => q.kind === 'curseTake' && q.seat === p.id);
+  if (p.curseAsked && !takeLive) throw new BloodError('BAD_PHASE', '本回合已询问过取回，【5】不能再藏入');
   const card = p.hand.find((c) => c.id === cardId);
   if (!card) throw new BloodError('BAD_CARD', '手牌不存在');
   // 「5」按最终点数判定（含校准器/限流阀/复制/弹簧修正），与特级大厨【3】、主播同点数同口径；

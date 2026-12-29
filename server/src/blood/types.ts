@@ -101,6 +101,8 @@ export interface BPlayer {
   princessDark: boolean;
   /** 咒术师：藏在角色牌下的【5】（视为在游戏外） */
   curseStash: BCard[];
+  /** 咒术师：本回合是否已安排过取回（换牌阶段收尾时置位，每回合最多问一次） */
+  curseAsked: boolean;
   /** 入殓师：特殊换牌置于角色牌上的牌 */
   undertakerStash: BCard[];
   /** 入殓师：本回合是否用过特殊换牌 */

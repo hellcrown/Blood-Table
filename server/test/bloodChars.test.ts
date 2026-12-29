@@ -82,6 +82,36 @@ function makeGame(c0: string, c1: string): BloodState {
   return gs;
 }
 
+/** 三人局变体：座位 0/1/2 依次使用传入的角色（选将→竞拍，同 makeGame） */
+function makeGame3(c0: string, c1: string, c2: string): BloodState {
+  const seats = [
+    { id: 'p0', name: '甲', seat: 0 },
+    { id: 'p1', name: '乙', seat: 1 },
+    { id: 'p2', name: '丙', seat: 2 },
+  ];
+  const gs = createBloodGame(3, seats, NOW, true);
+  const chars = [c0, c1, c2];
+  seats.forEach((s, i) => {
+    gs.players[i].charOptions = [chars[i], 'dealer'];
+    bPickChar(gs, s.id, chars[i], NOW);
+  });
+  settleCrownBid(gs);
+  return gs;
+}
+
+/**
+ * 确定性布牌：从自己的牌区取一张**没挂芯片**的花色牌改成【5】放进手牌。
+ * 初始构筑会删牌，直接在手牌里按点数找【5】可能落空；带芯片的牌最终点数未必是 5。
+ */
+function fiveToHand(p: BPlayer): BCard {
+  const pool = [...p.draw, ...p.hand].filter((c) => c.s != null && !p.chips.some((ch) => ch.on === c.id));
+  const c = pool.find((x) => !p.hand.includes(x)) ?? pool[0];
+  c.r = 5;
+  p.draw = p.draw.filter((x) => x !== c);
+  if (!p.hand.includes(c)) p.hand.push(c);
+  return c;
+}
+
 /** 测试用挂起托管：按角色语义选择“最小动作” */
 function drainPend(gs: BloodState): void {
   const pend = gs.secretPending;
@@ -546,41 +576,42 @@ describe('血色引擎 · 拓展角色自动化（按卡面）', () => {
     expect(hasLog(gs, '塔罗师')).toBe(true);
   });
 
-  it('咒术师：藏5抽1得血筹，换牌结束取回', () => {
+  it('咒术师：藏5抽1得血筹，全员结束换牌后取回', () => {
     const gs = makeGame('curse', 'clerk');
     driveTo(gs, 'swap');
     const p0 = gs.players[0];
-    const five = p0.hand.find((c) => c.r === 5 && c.s != null);
-    if (five) {
-      const blood = p0.blood;
-      bCurseHide(gs, p0.id, five.id, NOW);
-      expect(p0.curseStash.length).toBe(1);
-      expect(p0.blood).toBe(blood + 1);
-    }
+    const p1 = gs.players[1];
+    const five = fiveToHand(p0);
+    const blood = p0.blood;
+    bCurseHide(gs, p0.id, five.id, NOW);
+    expect(p0.curseStash.length).toBe(1);
+    expect(p0.blood).toBe(blood + 1);
     bSwapStop(gs, p0.id, NOW);
-    if (p0.curseStash.length > 0) {
-      expect(gs.secretPending?.kind).toBe('curseTake');
-      const stash = p0.curseStash.length;
-      const hand = p0.hand.length;
-      bCurseTake(gs, p0.id, p0.curseStash.map((c) => c.id), NOW);
-      expect(p0.hand.length).toBe(hand + stash);
-      expect(p0.curseStash.length).toBe(0);
-    }
+    // 卡面是「【换牌阶段】结束时」：自己已结束、对手还在换牌时先不问（旧实现此刻就弹）
+    expect(gs.secretPending).toBeNull();
+    bSwapStop(gs, p1.id, NOW);
+    expect(gs.secretPending?.kind).toBe('curseTake');
+    expect(gs.secretPending?.seat).toBe(p0.id);
+    const hand = p0.hand.length;
+    bCurseTake(gs, p0.id, p0.curseStash.map((c) => c.id), NOW);
+    expect(p0.hand.length).toBe(hand + 1);
+    expect(p0.curseStash.length).toBe(0);
   });
 
-  it('咒术师：换牌次数用尽（swapDone）后仍可藏 5（卡面「阶段内可随时」）', () => {
+  it('咒术师：换牌次数用尽（swapDone）后仍可藏 5（卡面「阶段内可随时」），且换牌阶段结束时照样询问取回', () => {
     const gs = makeGame('curse', 'clerk');
     driveTo(gs, 'swap');
     const p0 = gs.players[0];
     p0.swapLeft = 0;
     p0.swapDone = true; // 用尽/被投毒归零：此前直接 ALREADY_DONE 拒绝藏牌
-    const five = p0.hand.find((c) => c.r === 5 && c.s != null);
-    if (five) {
-      const blood = p0.blood;
-      bCurseHide(gs, p0.id, five.id, NOW);
-      expect(p0.curseStash.length).toBe(1);
-      expect(p0.blood).toBe(blood + 1);
-    }
+    const five = fiveToHand(p0);
+    const blood = p0.blood;
+    bCurseHide(gs, p0.id, five.id, NOW);
+    expect(p0.curseStash.length).toBe(1);
+    expect(p0.blood).toBe(blood + 1);
+    // 回归：结束后才藏的牌，旧实现不会再安排取回——整回合留在角色牌下，下个回合才问
+    bSwapStop(gs, gs.players[1].id, NOW);
+    expect(gs.secretPending?.kind).toBe('curseTake');
   });
 
   it('咒术师：「5」按最终点数判定——4+校准器+1 可藏，5+限流阀-1 不可藏', () => {
@@ -607,6 +638,146 @@ describe('血色引擎 · 拓展角色自动化（按卡面）', () => {
     expect(p0.blood).toBe(blood + 1);
     expect(() => bCurseHide(gs, p0.id, five.id, NOW)).toThrow(/只能藏入/); // 被改小成 4 的原 5：不可藏
     expect(p0.curseStash.length).toBe(1);
+  });
+
+  it('咒术师：先停止换牌、之后才藏入的 5，换牌阶段结束时同样询问，并可当回合取回', () => {
+    const gs = makeGame('curse', 'clerk');
+    driveTo(gs, 'swap');
+    const p0 = gs.players[0];
+    const p1 = gs.players[1];
+    const five = fiveToHand(p0);
+    bSwapStop(gs, p0.id, NOW); // 藏牌之前就已结束换牌
+    expect(p0.swapDone).toBe(true);
+    expect(p0.curseStash.length).toBe(0);
+    // 客户端「藏入」按钮的渲染条件：换牌阶段内 + 我是咒术师 + 手里有最终点数为 5 的牌——此刻仍然成立
+    const room = { code: 'curse-late', mode: 'blood', maxPlayers: 2, sessions: new Map() } as unknown as Room;
+    const before = buildBloodView(room, gs, p0.id);
+    expect(before.phase).toBe('swap');
+    expect(before.me.hand.some((c) => c.id === five.id && (c.effR ?? c.r) === 5)).toBe(true);
+    bCurseHide(gs, p0.id, five.id, NOW);
+    expect(p0.curseStash.length).toBe(1);
+    expect(gs.secretPending).toBeNull();
+    bSwapStop(gs, p1.id, NOW);
+    // 全员结束换牌：弹出取回
+    expect(gs.secretPending?.kind).toBe('curseTake');
+    const v = buildBloodView(room, gs, p0.id);
+    expect(v.prompt.k).toBe('curseTake');
+    expect(v.me.stash?.curse.map((c) => c.id)).toEqual([five.id]);
+    // 藏牌明细只下发给本人
+    expect(buildBloodView(room, gs, p1.id).me.stash?.curse ?? []).toEqual([]);
+    bCurseTake(gs, p0.id, [five.id], NOW);
+    expect(p0.hand.some((c) => c.id === five.id)).toBe(true);
+    expect(p0.curseStash.length).toBe(0);
+    expect(gs.phase).not.toBe('swap'); // 当回合就取回，不再拖到下一回合
+  });
+
+  it('咒术师：取回一结束就离开换牌阶段——取回之后不能再藏，没有「藏了却没机会取回」的窗口', () => {
+    const gs = makeGame('curse', 'clerk');
+    driveTo(gs, 'swap');
+    const p0 = gs.players[0];
+    const five = fiveToHand(p0);
+    const spare = fiveToHand(p0); // 手里再留一张 5：取回后若还能藏，就能靠「取回→再藏」反复刷血筹
+    bCurseHide(gs, p0.id, five.id, NOW);
+    bSwapStop(gs, p0.id, NOW);
+    bSwapStop(gs, gs.players[1].id, NOW);
+    expect(gs.secretPending?.kind).toBe('curseTake');
+    bCurseTake(gs, p0.id, [five.id], NOW);
+    expect(gs.phase).not.toBe('swap');
+    // 血筹以拒绝藏牌的那一刻为基准（取回后全员结束换牌，未用次数会正常兑换成血筹）
+    const after = p0.blood;
+    expect(() => bCurseHide(gs, p0.id, spare.id, NOW)).toThrow(/不在换牌阶段/);
+    expect(p0.blood).toBe(after);
+    expect(p0.hand.some((c) => c.id === spare.id)).toBe(true);
+  });
+
+  it('咒术师：取回询问期间又藏入一张，可一并取回；奖励只按藏牌张数发放，且不重复安排第二次询问', () => {
+    const gs = makeGame('curse', 'clerk');
+    driveTo(gs, 'swap');
+    const p0 = gs.players[0];
+    const five1 = fiveToHand(p0);
+    const five2 = fiveToHand(p0);
+    bCurseHide(gs, p0.id, five1.id, NOW);
+    bSwapStop(gs, p0.id, NOW);
+    bSwapStop(gs, gs.players[1].id, NOW);
+    expect(gs.secretPending?.kind).toBe('curseTake');
+    const blood = p0.blood;
+    // 询问期间藏牌：挂起就是本人的取回，新藏的牌一并出现在待取回列表里
+    bCurseHide(gs, p0.id, five2.id, NOW);
+    expect(p0.blood).toBe(blood + 1);
+    expect(gs.swapEndQueue).toHaveLength(0);
+    const room = { code: 'curse-mid', mode: 'blood', maxPlayers: 2, sessions: new Map() } as unknown as Room;
+    expect(buildBloodView(room, gs, p0.id).me.stash?.curse).toHaveLength(2);
+    bCurseTake(gs, p0.id, [five1.id, five2.id], NOW);
+    expect([five1.id, five2.id].every((id) => p0.hand.some((c) => c.id === id))).toBe(true);
+    expect(p0.curseStash.length).toBe(0);
+    expect(gs.phase).not.toBe('swap');
+  });
+
+  it('咒术师：选择不取回的 5 留在角色牌下，下个回合换牌结束时再问一次', () => {
+    const gs = makeGame('curse', 'clerk');
+    driveTo(gs, 'swap');
+    const p0 = gs.players[0];
+    const p1 = gs.players[1];
+    const five = fiveToHand(p0);
+    bCurseHide(gs, p0.id, five.id, NOW);
+    bSwapStop(gs, p0.id, NOW);
+    bSwapStop(gs, p1.id, NOW);
+    expect(gs.secretPending?.kind).toBe('curseTake');
+    bCurseTake(gs, p0.id, [], NOW); // 全部保留在角色牌下
+    expect(p0.curseStash.map((c) => c.id)).toEqual([five.id]);
+    expect(gs.phase).not.toBe('swap');
+    driveTo(gs, 'swap'); // 走完本回合，进入下个回合的换牌阶段
+    expect(gs.round).toBe(1);
+    expect(gs.secretPending).toBeNull(); // 还没结束换牌时不问
+    bSwapStop(gs, p0.id, NOW);
+    expect(gs.secretPending).toBeNull();
+    bSwapStop(gs, p1.id, NOW);
+    expect(gs.secretPending?.kind).toBe('curseTake');
+    bCurseTake(gs, p0.id, [five.id], NOW);
+    expect(p0.hand.some((c) => c.id === five.id)).toBe(true);
+  });
+
+  it('咒术师：取回询问超时=全部保留在角色牌下，换牌阶段照常推进', () => {
+    const gs = makeGame('curse', 'clerk');
+    driveTo(gs, 'swap');
+    const p0 = gs.players[0];
+    const five = fiveToHand(p0);
+    bCurseHide(gs, p0.id, five.id, NOW);
+    bSwapStop(gs, p0.id, NOW);
+    bSwapStop(gs, gs.players[1].id, NOW);
+    expect(gs.secretPending?.kind).toBe('curseTake');
+    bloodTick(gs, NOW + 999_000);
+    expect(gs.secretPending).toBeNull();
+    expect(p0.curseStash.map((c) => c.id)).toEqual([five.id]);
+    expect(hasLog(gs, '取回超时')).toBe(true);
+    expect(gs.phase).not.toBe('swap');
+  });
+
+  it('咒术师：捣蛋鬼在场时，取回排在捣蛋鬼小回合之后', () => {
+    const gs = makeGame3('curse', 'imp', 'clerk');
+    driveTo(gs, 'swap');
+    const p0 = gs.players[0];
+    const imp = gs.players[1];
+    const five = fiveToHand(p0);
+    bCurseHide(gs, p0.id, five.id, NOW);
+    bSwapStop(gs, p0.id, NOW);
+    bSwapStop(gs, gs.players[2].id, NOW);
+    // 咒术师与职员都已结束：捣蛋鬼小回合先开始，取回还没轮到
+    expect(imp.swapDone).toBe(false);
+    expect(gs.secretPending?.kind).not.toBe('curseTake');
+    expect(gs.swapEndQueue.some((q) => q.kind === 'curseTake')).toBe(false);
+    let guard = 0;
+    while (gs.secretPending?.kind !== 'curseTake' && guard++ < 50) {
+      if (gs.secretPending) {
+        drainPend(gs);
+      } else if (!imp.swapDone) {
+        bSwapStop(gs, imp.id, NOW);
+      } else {
+        break;
+      }
+    }
+    expect(gs.secretPending?.kind).toBe('curseTake');
+    expect(imp.swapDone).toBe(true);
   });
 
   it('入殓师：特殊换牌置角色牌上，结束时置入弃牌区', () => {

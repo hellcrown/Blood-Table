@@ -19,6 +19,7 @@ import { BloodArena } from '../components/BloodArena';
 import { BCard, cardEffRank, cardLabel, effLabel, effRankOf, sortHandByType } from '../components/BloodCard';
 import { Showdown, type ShowdownRow } from '../components/Showdown';
 import { PhaseBar } from '../components/PhaseBar';
+import { CurseTakeModal } from '../components/CurseTakeModal';
 
 /** 鲜花/鸡蛋飞行动画：从 from 座位面板中心飞向 to 座位面板中心；鸡蛋落地震动+糊脸 */
 function playFlyFx(kind: 'flower' | 'egg', fromSeat: number, toSeat: number): void {
@@ -293,7 +294,6 @@ export function BloodTable({ view }: { view: BloodView }) {
     setCeoSeat(-1);
     setBlufferDecl({});
     setInspectorPick('');
-    setCursePick([]);
   }, [view.round, view.phase]);
 
   const offsetRef = useRef(0);
@@ -335,7 +335,6 @@ export function BloodTable({ view }: { view: BloodView }) {
     if (view.prompt.k === 'blufferDeclare') setBlufferDecl({});
   }, [view.prompt.k]);
   const [inspectorPick, setInspectorPick] = useState('');
-  const [cursePick, setCursePick] = useState<string[]>([]);
   /** 芯片购买：{defId, slot} —— 点购买后立即弹出弃牌区选牌 */
   const [chipBuying, setChipBuying] = useState<{ defId: string; slot: number } | null>(null);
   // 插入芯片二次确认：点选目标牌后弹出（防误触），确认才真正发送插入
@@ -422,10 +421,11 @@ export function BloodTable({ view }: { view: BloodView }) {
 
   // 连砸模式被打断即重置：打开任意弹层视为退出（要继续砸需再点 🥚/🌸），防关弹层后面板仍在热区误砸
   useEffect(() => {
-    if (reactMode && (feedbackOpen || codexOpen || settingsOpen || infoCard || zoneModal || charDetail || detail || chatOpen)) {
+    const curseTaking = view.prompt.k === 'curseTake'; // 取回选择框是全屏弹层，同样算打断
+    if (reactMode && (curseTaking || feedbackOpen || codexOpen || settingsOpen || infoCard || zoneModal || charDetail || detail || chatOpen)) {
       setReactMode(null);
     }
-  }, [reactMode, feedbackOpen, codexOpen, settingsOpen, infoCard, zoneModal, charDetail, detail, chatOpen]);
+  }, [reactMode, view.prompt.k, feedbackOpen, codexOpen, settingsOpen, infoCard, zoneModal, charDetail, detail, chatOpen]);
 
 
   // 连砸模式：Esc 退出（弹层打开时把 Esc 让给弹层，避免一次按键叠加关闭两处）
@@ -1461,7 +1461,7 @@ export function BloodTable({ view }: { view: BloodView }) {
                           <button
                             key={c.id}
                             className="btn"
-                            title="咒术师：换牌阶段内随时可藏（换牌次数用尽也不影响）"
+                            title="咒术师：换牌阶段内随时可藏（换牌次数用尽也不影响）；换牌阶段结束时会弹框问你取回哪几张"
                             onClick={() => {
                               send({ t: 'bCurseHide', cardId: c.id });
                               setSelSwap((l) => l.filter((x) => x !== c.id)); // 牌已离手：从换牌选择中剔除
@@ -2095,36 +2095,6 @@ export function BloodTable({ view }: { view: BloodView }) {
                       </>
                     );
                   })()}
-                {view.prompt.k === 'curseTake' && (
-                  <>
-                    <div className="my-hand">
-                      {(view.me.stash?.curse ?? []).map((c) => (
-                        <div key={c.id} className="hand-cell">
-                          <BCard
-                            c={c}
-                            size="lg"
-                            selected={cursePick.includes(c.id)}
-                            onClick={() => toggle(cursePick, setCursePick, c.id, 99)}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                    <div className="act-row">
-                      <button
-                        className="btn primary"
-                        onClick={() => {
-                          send({ t: 'bCurseTake', cardIds: cursePick });
-                          setCursePick([]);
-                        }}
-                      >
-                        取回选中的 {cursePick.length} 张
-                      </button>
-                      <button className="btn" onClick={() => send({ t: 'bCurseTake', cardIds: [] })}>
-                        全部保留在角色牌下
-                      </button>
-                    </div>
-                  </>
-                )}
                 {view.prompt.k === 'godPeek' && (
                   <>
                     <div className="act-row wrap">
@@ -3030,6 +3000,16 @@ export function BloodTable({ view }: { view: BloodView }) {
           final={view.phase === 'gameover'}
           onClose={() => setShowdown(null)}
           onConfirm={() => net.send({ t: 'bShowdownDone' })}
+        />
+      )}
+
+      {/* 咒术师取回：换牌阶段结束时弹出——角色牌下的【5】任意选几张置入手牌（关闭由服务端推进，不在本地收起） */}
+      {view.prompt.k === 'curseTake' && (
+        <CurseTakeModal
+          cards={view.me.stash?.curse ?? []}
+          deadline={view.deadline}
+          timeOffset={offsetRef.current}
+          onTake={(cardIds) => send({ t: 'bCurseTake', cardIds })}
         />
       )}
 
